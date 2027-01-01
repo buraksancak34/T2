@@ -940,13 +940,15 @@
                     <div class="bg-amber-50/80 border border-amber-100 rounded-2xl p-3">
                         <p class="text-[9px] font-bold text-amber-600 uppercase tracking-wider">Toplam Miktar</p>
                         <p id="assetDetailTotalQty" class="text-base font-black text-amber-900 mt-0.5">0</p>
+                        <p id="assetDetailQtySplit" class="text-[9px] font-bold text-amber-700/80 mt-0.5"></p>
                     </div>
                     <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-3">
                         <p class="text-[9px] font-bold text-blue-600 uppercase tracking-wider">Ort. Alış Maliyeti</p>
                         <p id="assetDetailAvgCost" class="text-base font-black text-blue-900 mt-0.5">₺0</p>
+                        <p id="assetDetailCostScope" class="text-[9px] font-bold text-blue-500 mt-0.5"></p>
                     </div>
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
-                        <p class="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Toplam Maliyet</p>
+                        <p class="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Bilinen Maliyet</p>
                         <p id="assetDetailTotalCost" class="text-sm font-black text-slate-800 mt-0.5">₺0</p>
                     </div>
                     <div class="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-3">
@@ -956,19 +958,28 @@
                     </div>
                 </div>
 
-                <!-- Güncel Birim Fiyat Güncelleme -->
-                <div class="bg-white border border-gray-200 rounded-2xl p-3.5 shadow-sm space-y-2">
-                    <div class="flex items-center justify-between">
-                        <label class="text-[10px] font-black text-gray-600 uppercase tracking-wider">Güncel Birim Fiyat (TL)</label>
-                        <button type="button" id="btnFetchAssetCurrentRate" onclick="fetchAssetDetailRate()" class="text-[10px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1">
-                            <i class="fas fa-sync-alt text-[9px]"></i> Kuru Çek
-                        </button>
+                <!-- Mevcut Toplam Miktar ve Güncel Birim Fiyat -->
+                <div class="bg-white border border-gray-200 rounded-2xl p-3.5 shadow-sm space-y-3">
+                    <div>
+                        <label class="text-[10px] font-black text-gray-600 uppercase tracking-wider block mb-1.5">Elimdeki Toplam Miktar (Gr / Adet)</label>
+                        <div class="flex gap-2">
+                            <input type="number" step="any" id="assetDetailManualQty" placeholder="Örn: 45" class="flex-1 p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl text-xs font-bold outline-none focus:border-amber-500">
+                            <button type="button" onclick="updateAssetTotalQty()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-black text-xs rounded-xl shadow-sm transition-colors shrink-0">Miktarı Güncelle</button>
+                        </div>
+                        <p class="text-[10px] text-gray-400 font-medium mt-1">Eskiden aldığınız toplam gramı buradan belirleyebilir, aşağıdan sadece hatırladığınız kısmın tarih ve alış fiyatını girebilirsiniz.</p>
                     </div>
-                    <div class="flex gap-2">
-                        <input type="number" step="any" id="assetDetailCurrentPrice" placeholder="Örn: 6200" class="flex-1 p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500">
-                        <button type="button" onclick="updateAssetCurrentPrice()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-sm transition-colors shrink-0">Fiyatı Güncelle</button>
+                    <div class="border-t border-gray-100 pt-3">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-[10px] font-black text-gray-600 uppercase tracking-wider">Güncel Birim Fiyat (TL)</label>
+                            <button type="button" id="btnFetchAssetCurrentRate" onclick="fetchAssetDetailRate()" class="text-[10px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1">
+                                <i class="fas fa-sync-alt text-[9px]"></i> Kuru Çek
+                            </button>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="number" step="any" id="assetDetailCurrentPrice" placeholder="Örn: 6200" class="flex-1 p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500">
+                            <button type="button" onclick="updateAssetCurrentPrice()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-sm transition-colors shrink-0">Fiyatı Güncelle</button>
+                        </div>
                     </div>
-                    <p class="text-[10px] text-gray-400 font-medium">Birim fiyatı güncellediğinizde toplam değer otomatik hesaplanır, geçmiş alım kayıtlarınız korunur.</p>
                 </div>
 
                 <!-- Yeni Alım / Satım (Parti) Ekle veya Düzenle -->
@@ -1004,6 +1015,10 @@
                         </div>
                     </div>
                     <input type="text" id="assetLotNote" placeholder="Not (Opsiyonel: Kuyumcu, Banka vb.)" class="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold outline-none">
+                    <label id="assetLotExistingWrap" class="hidden flex items-center gap-2 bg-amber-50/80 border border-amber-200 px-3 py-2 rounded-xl cursor-pointer select-none">
+                        <input type="checkbox" id="assetLotPartOfExisting" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+                        <span id="assetLotExistingLabel" class="text-[10px] font-bold text-amber-900">Mevcut toplam miktarın içinde (eski alımın detayını tanımla)</span>
+                    </label>
                     <button type="button" id="btnSaveAssetLot" onclick="saveAssetLot()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md transition-colors">Alım Kaydını Ekle</button>
                 </div>
 
@@ -3483,6 +3498,7 @@
                     val: finalVal,
                     assetType: type,
                     subType: sub,
+                    totalQty: amount > 0 ? amount : 0,
                     unitPrice: effectiveUnitPrice,
                     lots: amount > 0 ? [{
                         id: Date.now(),
@@ -3774,10 +3790,11 @@
             let assetHTML = sortedAssets.map((a) => {
                 const originalIndex = state.assets.indexOf(a);
                 let lotBadge = '';
-                if (Array.isArray(a.lots) && a.lots.length > 0) {
-                    const netQty = a.lots.reduce((s, l) => s + ((l.type === 'sell' ? -1 : 1) * (parseFloat(l.amount) || 0)), 0);
-                    const qtyStr = Number(netQty.toFixed(4)).toLocaleString('tr-TR');
-                    lotBadge = ` <span class="text-[8px] text-amber-700 font-bold ml-1 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full"><i class="fas fa-history mr-0.5"></i>${qtyStr} br • ${a.lots.length} işlem</span>`;
+                const effQty = getAssetEffectiveQty(a);
+                if (effQty > 0 || (Array.isArray(a.lots) && a.lots.length > 0)) {
+                    const qtyStr = Number(effQty.toFixed(4)).toLocaleString('tr-TR');
+                    const lotCnt = Array.isArray(a.lots) ? a.lots.length : 0;
+                    lotBadge = ` <span class="text-[8px] text-amber-700 font-bold ml-1 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full"><i class="fas fa-history mr-0.5"></i>${qtyStr} br${lotCnt > 0 ? ' • ' + lotCnt + ' kayıt' : ''}</span>`;
                 }
                 const exclBadge = a.excludeFromNetWorth ? ' <span class="text-[8px] text-red-400 font-bold ml-1 bg-red-50 px-1 rounded">(Dahil Değil)</span>' : '';
                 return createRow(a.name + lotBadge + exclBadge, a.val||0, 'assets', originalIndex, 'hover:border-amber-200 hover:bg-amber-50/30 transition-colors', `openAssetDetailModal(${originalIndex})`, a.excludeFromNetWorth);
@@ -3932,10 +3949,10 @@
                 } else { 
                     state[type][idx].val = val; 
                     state[type][idx].excludeFromNetWorth = excluded;
-                    if (type === 'assets' && Array.isArray(state[type][idx].lots) && state[type][idx].lots.length > 0) {
-                        const netQty = state[type][idx].lots.reduce((s, l) => s + ((l.type === 'sell' ? -1 : 1) * (parseFloat(l.amount) || 0)), 0);
-                        if (netQty > 0) {
-                            state[type][idx].unitPrice = Number((val / netQty).toFixed(4));
+                    if (type === 'assets') {
+                        const effQty = getAssetEffectiveQty(state[type][idx]);
+                        if (effQty > 0) {
+                            state[type][idx].unitPrice = Number((val / effQty).toFixed(4));
                         }
                     }
                 }
@@ -4018,6 +4035,64 @@
             if (document.querySelectorAll('.side-panel.open').length === 0) popPanelHistory();
         }
 
+        function parseQtyFromAssetName(name) {
+            if (!name) return 0;
+            const m = String(name).trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:gr|gram|adet|euro|dolar|usd|eur|çeyrek|yarım|tam|gbp|chf|gümüş)/i);
+            if (!m) return 0;
+            const parsed = parseFloat(m[1].replace(',', '.'));
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        function getAssetLotsNetQty(item) {
+            if (!item || !Array.isArray(item.lots)) return 0;
+            return Math.max(0, item.lots.reduce((s, l) => s + ((l.type === 'sell' ? -1 : 1) * (parseFloat(l.amount) || 0)), 0));
+        }
+
+        function getAssetEffectiveQty(item) {
+            if (!item) return 0;
+            const lotsNet = getAssetLotsNetQty(item);
+            const manualQty = parseFloat(item.totalQty) || 0;
+            if (manualQty > 0) return Math.max(manualQty, lotsNet);
+            if (lotsNet > 0) return lotsNet;
+            return parseQtyFromAssetName(item.name);
+        }
+
+        function updateAssetTotalQty() {
+            const idx = parseInt(document.getElementById('assetDetailIndex').value, 10);
+            const item = state.assets[idx];
+            if (!item) return;
+            const newQty = parseFloat(document.getElementById('assetDetailManualQty').value);
+            if (isNaN(newQty) || newQty < 0) return showAppAlert('Lütfen geçerli bir miktar girin.');
+
+            const lotsNet = getAssetLotsNetQty(item);
+            if (newQty > 0 && newQty < lotsNet) {
+                return showAppAlert(`Toplam miktar, kayıtlı alım geçmişinizden (${Number(lotsNet.toFixed(4)).toLocaleString('tr-TR')} br) küçük olamaz.`);
+            }
+
+            item.totalQty = newQty;
+            // Eğer birim fiyat yoksa mevcut TL değerinden otomatik hesapla
+            if ((!item.unitPrice || item.unitPrice <= 0) && newQty > 0 && item.val > 0) {
+                item.unitPrice = Number((item.val / newQty).toFixed(4));
+            }
+            syncAssetValFromLots(item);
+            saveToCloud();
+            renderAssetDetailModal();
+            if (!document.getElementById('wizardScreen').classList.contains('hidden')) {
+                renderWizardLists();
+            } else {
+                updateDashboardUI();
+            }
+            showAppAlert('Toplam miktar güncellendi.');
+        }
+
+        function prefillUnrecordedLot(remainingQty) {
+            resetAssetLotForm();
+            document.getElementById('assetLotAmount').value = Number(remainingQty.toFixed(4));
+            const chk = document.getElementById('assetLotPartOfExisting');
+            if (chk) chk.checked = true;
+            document.getElementById('assetLotPrice').focus();
+        }
+
         function renderAssetDetailModal() {
             const idx = parseInt(document.getElementById('assetDetailIndex').value, 10);
             const item = state.assets[idx];
@@ -4036,56 +4111,95 @@
 
             let totalBuyQty = 0;
             let totalBuyCost = 0;
-            let netQty = 0;
+            let lotsNetQty = 0;
             item.lots.forEach(l => {
                 const amt = parseFloat(l.amount) || 0;
                 const pr = parseFloat(l.unitPrice) || 0;
                 if (l.type === 'sell') {
-                    netQty -= amt;
+                    lotsNetQty -= amt;
                 } else {
-                    netQty += amt;
+                    lotsNetQty += amt;
                     totalBuyQty += amt;
                     totalBuyCost += amt * pr;
                 }
             });
-            netQty = Math.max(0, netQty);
+            lotsNetQty = Math.max(0, lotsNetQty);
+            const effectiveTotalQty = getAssetEffectiveQty(item);
+            const unrecordedQty = Math.max(0, Number((effectiveTotalQty - lotsNetQty).toFixed(6)));
+
+            const manualQtyInp = document.getElementById('assetDetailManualQty');
+            if (manualQtyInp) manualQtyInp.value = effectiveTotalQty > 0 ? Number(effectiveTotalQty.toFixed(4)) : '';
+
+            // Eski birikim içinden tanımlama onay kutusunu duruma göre göster
+            const existingWrap = document.getElementById('assetLotExistingWrap');
+            const existingChk = document.getElementById('assetLotPartOfExisting');
+            const existingLbl = document.getElementById('assetLotExistingLabel');
+            const isEditingLot = !!document.getElementById('editAssetLotId').value;
+            if (existingWrap && existingChk) {
+                if (!isEditingLot && unrecordedQty > 0) {
+                    existingWrap.classList.remove('hidden');
+                    existingChk.checked = true;
+                    if (existingLbl) {
+                        existingLbl.innerText = `Mevcut ${Number(effectiveTotalQty.toFixed(4)).toLocaleString('tr-TR')} br içindeki eski alım (${Number(unrecordedQty.toFixed(4)).toLocaleString('tr-TR')} br tanımsız)`;
+                    }
+                } else {
+                    existingWrap.classList.add('hidden');
+                    existingChk.checked = false;
+                }
+            }
+
             const avgBuyPrice = totalBuyQty > 0 ? totalBuyCost / totalBuyQty : 0;
-            const remainingCost = netQty * avgBuyPrice;
+            const knownCost = lotsNetQty * avgBuyPrice;
 
             let currentUnitPrice = parseFloat(item.unitPrice) || 0;
-            if (currentUnitPrice <= 0 && netQty > 0 && item.val > 0) {
-                currentUnitPrice = item.val / netQty;
+            if (currentUnitPrice <= 0 && effectiveTotalQty > 0 && item.val > 0) {
+                currentUnitPrice = item.val / effectiveTotalQty;
             }
             const priceInp = document.getElementById('assetDetailCurrentPrice');
             if (priceInp) priceInp.value = currentUnitPrice > 0 ? Number(currentUnitPrice.toFixed(2)) : '';
 
-            const currentVal = netQty > 0 && currentUnitPrice > 0 ? netQty * currentUnitPrice : (item.val || 0);
-            const pnl = remainingCost > 0 ? currentVal - remainingCost : 0;
-            const pnlPct = remainingCost > 0 ? (pnl / remainingCost) * 100 : 0;
+            const currentVal = effectiveTotalQty > 0 && currentUnitPrice > 0 ? effectiveTotalQty * currentUnitPrice : (item.val || 0);
+            const knownCurrentVal = lotsNetQty > 0 && currentUnitPrice > 0 ? lotsNetQty * currentUnitPrice : 0;
+            const pnl = knownCost > 0 && knownCurrentVal > 0 ? knownCurrentVal - knownCost : 0;
+            const pnlPct = knownCost > 0 && knownCurrentVal > 0 ? (pnl / knownCost) * 100 : 0;
 
-            document.getElementById('assetDetailTotalQty').innerText = netQty > 0 ? Number(netQty.toFixed(4)).toLocaleString('tr-TR') : '-';
+            document.getElementById('assetDetailTotalQty').innerText = effectiveTotalQty > 0 ? Number(effectiveTotalQty.toFixed(4)).toLocaleString('tr-TR') : '-';
+            const splitEl = document.getElementById('assetDetailQtySplit');
+            if (splitEl) {
+                if (unrecordedQty > 0 && lotsNetQty > 0) {
+                    splitEl.innerText = `${Number(lotsNetQty.toFixed(4)).toLocaleString('tr-TR')} kayıtlı • ${Number(unrecordedQty.toFixed(4)).toLocaleString('tr-TR')} eski`;
+                } else if (unrecordedQty > 0) {
+                    splitEl.innerText = 'Henüz alım detayı girilmedi';
+                } else {
+                    splitEl.innerText = '';
+                }
+            }
+
             document.getElementById('assetDetailAvgCost').innerText = avgBuyPrice > 0 ? '₺' + Math.round(avgBuyPrice).toLocaleString('tr-TR') : '-';
-            document.getElementById('assetDetailTotalCost').innerText = remainingCost > 0 ? '₺' + Math.round(remainingCost).toLocaleString('tr-TR') : '-';
+            const scopeEl = document.getElementById('assetDetailCostScope');
+            if (scopeEl) {
+                scopeEl.innerText = (avgBuyPrice > 0 && unrecordedQty > 0)
+                    ? `Bilinen ${Number(lotsNetQty.toFixed(4)).toLocaleString('tr-TR')} br üzerinden`
+                    : '';
+            }
+
+            document.getElementById('assetDetailTotalCost').innerText = knownCost > 0 ? '₺' + Math.round(knownCost).toLocaleString('tr-TR') : '-';
             document.getElementById('assetDetailCurrentVal').innerText = '₺' + Math.round(currentVal).toLocaleString('tr-TR');
 
             const pnlEl = document.getElementById('assetDetailPnL');
-            if (remainingCost > 0) {
+            if (knownCost > 0 && knownCurrentVal > 0) {
                 const sign = pnl >= 0 ? '+' : '';
                 pnlEl.className = `text-[10px] font-black mt-0.5 ${pnl >= 0 ? 'text-emerald-600' : 'text-red-500'}`;
-                pnlEl.innerText = `${sign}₺${Math.round(pnl).toLocaleString('tr-TR')} (${sign}%${pnlPct.toFixed(1)})`;
+                const suffix = unrecordedQty > 0 ? ` (${Number(lotsNetQty.toFixed(4)).toLocaleString('tr-TR')} br)` : '';
+                pnlEl.innerText = `${sign}₺${Math.round(pnl).toLocaleString('tr-TR')} (${sign}%${pnlPct.toFixed(1)})${suffix}`;
             } else {
                 pnlEl.className = 'text-[10px] font-bold text-gray-400 mt-0.5';
                 pnlEl.innerText = 'Alım kaydı eklendikçe hesaplanır';
             }
 
             const listEl = document.getElementById('assetLotsList');
-            if (item.lots.length === 0) {
-                listEl.innerHTML = '<div class="text-center text-gray-400 text-xs py-5 bg-gray-50 rounded-2xl border border-dashed border-gray-200">Henüz alım kaydı yok. Yukarıdan tarih, miktar ve alış fiyatı girerek takip etmeye başlayabilirsiniz.</div>';
-                return;
-            }
-
             const sortedLots = [...item.lots].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || 0) - (a.id || 0));
-            listEl.innerHTML = sortedLots.map(l => {
+            let htmlRows = sortedLots.map(l => {
                 const amt = parseFloat(l.amount) || 0;
                 const pr = parseFloat(l.unitPrice) || 0;
                 const total = amt * pr;
@@ -4120,20 +4234,41 @@
                     </div>
                 </div>`;
             }).join('');
+
+            if (unrecordedQty > 0) {
+                const unrecVal = currentUnitPrice > 0 ? Math.round(unrecordedQty * currentUnitPrice) : 0;
+                htmlRows += `
+                <div class="p-3 bg-amber-50/50 border border-dashed border-amber-300 rounded-2xl flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Eski Birikim</span>
+                            <span class="text-xs font-black text-amber-900">${Number(unrecordedQty.toFixed(4)).toLocaleString('tr-TR')} br</span>
+                        </div>
+                        <p class="text-[10px] text-amber-700/80 font-bold mt-1">Alış tarihi ve fiyatı girilmemiş kısım${unrecVal > 0 ? ' • Güncel ~₺' + unrecVal.toLocaleString('tr-TR') : ''}</p>
+                    </div>
+                    <button type="button" onclick="prefillUnrecordedLot(${unrecordedQty})" class="px-2.5 py-1.5 bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-[10px] font-black shrink-0 transition-colors">Detay Ekle</button>
+                </div>`;
+            }
+
+            if (!htmlRows) {
+                listEl.innerHTML = '<div class="text-center text-gray-400 text-xs py-5 bg-gray-50 rounded-2xl border border-dashed border-gray-200">Henüz alım kaydı yok. Yukarıdan elinizdeki toplam miktarı veya hatırladığınız alımları ekleyebilirsiniz.</div>';
+            } else {
+                listEl.innerHTML = htmlRows;
+            }
         }
 
         function syncAssetValFromLots(item) {
-            if (!item || !Array.isArray(item.lots)) return;
-            const netQty = Math.max(0, item.lots.reduce((s, l) => s + ((l.type === 'sell' ? -1 : 1) * (parseFloat(l.amount) || 0)), 0));
+            if (!item) return;
+            const effectiveQty = getAssetEffectiveQty(item);
             let unitPrice = parseFloat(item.unitPrice) || 0;
-            if (unitPrice <= 0 && item.lots.length > 0) {
+            if (unitPrice <= 0 && Array.isArray(item.lots) && item.lots.length > 0) {
                 const latest = [...item.lots].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
                 unitPrice = parseFloat(latest.unitPrice) || 0;
                 item.unitPrice = unitPrice;
             }
-            if (netQty > 0 && unitPrice > 0) {
-                item.val = Number((netQty * unitPrice).toFixed(2));
-            } else if (item.lots.length > 0 && netQty === 0) {
+            if (effectiveQty > 0 && unitPrice > 0) {
+                item.val = Number((effectiveQty * unitPrice).toFixed(2));
+            } else if (Array.isArray(item.lots) && item.lots.length > 0 && effectiveQty === 0) {
                 item.val = 0;
             }
         }
@@ -4150,9 +4285,15 @@
             const amount = parseFloat(document.getElementById('assetLotAmount').value);
             const unitPrice = parseFloat(document.getElementById('assetLotPrice').value);
             const note = (document.getElementById('assetLotNote').value || '').trim();
+            const isPartOfExisting = document.getElementById('assetLotPartOfExisting')?.checked || false;
 
             if (!amount || amount <= 0) return showAppAlert('Lütfen geçerli bir miktar girin.');
             if (!unitPrice || unitPrice <= 0) return showAppAlert('Lütfen geçerli bir birim fiyat girin.');
+
+            const prevEffectiveQty = getAssetEffectiveQty(item);
+            if (!item.totalQty && prevEffectiveQty > 0) {
+                item.totalQty = prevEffectiveQty;
+            }
 
             if (editId) {
                 const lot = item.lots.find(l => String(l.id) === String(editId));
@@ -4163,6 +4304,10 @@
                     lot.unitPrice = unitPrice;
                     lot.note = note;
                 }
+                const newLotsNet = getAssetLotsNetQty(item);
+                if ((parseFloat(item.totalQty) || 0) < newLotsNet) {
+                    item.totalQty = newLotsNet;
+                }
             } else {
                 item.lots.push({
                     id: Date.now(),
@@ -4172,6 +4317,15 @@
                     unitPrice,
                     note
                 });
+                const currentTotal = parseFloat(item.totalQty) || 0;
+                const newLotsNet = getAssetLotsNetQty(item);
+                if (type === 'sell') {
+                    item.totalQty = Math.max(0, currentTotal > 0 ? currentTotal - amount : newLotsNet);
+                } else if (isPartOfExisting && currentTotal > 0) {
+                    item.totalQty = Math.max(currentTotal, newLotsNet);
+                } else {
+                    item.totalQty = currentTotal > 0 ? currentTotal + amount : newLotsNet;
+                }
                 if (!item.unitPrice || item.unitPrice <= 0) {
                     item.unitPrice = unitPrice;
                 }
