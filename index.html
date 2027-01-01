@@ -14,6 +14,7 @@
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -77,7 +78,7 @@
         @keyframes softPulse { 0% { background-color: #f9fafb; border-color: #e5e7eb; } 50% { background-color: #eff6ff; border-color: #bfdbfe; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); } 100% { background-color: #f9fafb; border-color: #e5e7eb; } }
         .animate-soft-pulse { animation: softPulse 3s infinite ease-in-out; }
 
-        .side-panel { position: fixed; top: 0; right: 0; height: 100%; width: 100%; max-width: 28rem; background: white; z-index: 60; box-shadow: -10px 0 30px rgba(0,0,0,0.1); transform: translateX(100%); visibility: hidden; transition: transform 0.3s ease-in-out, visibility 0s linear 0.3s; display: flex; flex-direction: column; }
+        .side-panel { position: fixed; top: 0; right: 0; height: 100%; width: 100%; max-width: 28rem; background: white; z-index: 120; box-shadow: -10px 0 30px rgba(0,0,0,0.1); transform: translateX(100%); visibility: hidden; transition: transform 0.3s ease-in-out, visibility 0s linear 0.3s; display: flex; flex-direction: column; }
         .side-panel-wide { max-width: 48rem !important; }
         .side-panel-medium { max-width: 36rem !important; }
         .side-panel.open { transform: translateX(0); visibility: visible; transition: transform 0.3s ease-in-out, visibility 0s linear 0s; }
@@ -95,13 +96,13 @@
 </head>
 <body class="min-h-screen p-2 flex flex-col items-center justify-center bg-slate-50">
 
-    <div id="overlay" class="overlay fixed inset-0 z-40" onclick="closeAllPopups()"></div>
+    <div id="overlay" class="overlay fixed inset-0 z-[115]" onclick="handleOverlayClick()"></div>
     
     <div id="saveIndicator" class="fixed bottom-20 right-4 bg-white px-4 py-2 rounded-full shadow-lg border border-gray-100 flex items-center gap-2 text-xs font-bold text-gray-500 opacity-0 transition-opacity duration-500 pointer-events-none z-50">
         <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div> Kaydedildi
     </div>
 
-    <div id="customConfirmModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center">
+    <div id="customConfirmModal" class="fixed inset-0 z-[280] hidden flex items-center justify-center">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeCustomConfirm()"></div>
         <div class="bg-white rounded-3xl p-6 w-[85%] max-w-sm relative z-10 shadow-2xl animate-fade-in text-center border-2 border-white">
             <div class="w-14 h-14 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner"><i class="fas fa-exclamation-triangle text-2xl"></i></div>
@@ -114,7 +115,7 @@
         </div>
     </div>
 
-    <div id="appAlertModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center">
+    <div id="appAlertModal" class="fixed inset-0 z-[290] hidden flex items-center justify-center">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAppAlert()"></div>
         <div class="bg-white rounded-3xl p-6 w-[85%] max-w-sm relative z-10 shadow-2xl animate-fade-in text-center border-2 border-white">
             <div class="w-12 h-12 bg-blue-100 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner"><i class="fas fa-info text-xl"></i></div>
@@ -124,7 +125,7 @@
         </div>
     </div>
     
-    <div id="deleteAccountModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center">
+    <div id="deleteAccountModal" class="fixed inset-0 z-[260] hidden flex items-center justify-center">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeDeleteAccountModal()"></div>
         <div class="bg-white rounded-3xl p-6 w-[85%] max-w-sm relative z-10 shadow-2xl animate-fade-in text-center border-2 border-red-100">
             <div class="w-12 h-12 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner"><i class="fas fa-exclamation-triangle text-xl"></i></div>
@@ -138,7 +139,7 @@
         </div>
     </div>
 
-    <div id="specialDayModal" class="fixed inset-0 z-[90] hidden flex items-center justify-center">
+    <div id="specialDayModal" class="fixed inset-0 z-[270] hidden flex items-center justify-center">
         <canvas id="confettiCanvas" class="absolute inset-0 pointer-events-none z-0"></canvas>
         <div class="absolute inset-0 bg-gradient-to-br from-red-600/90 to-red-900/95 backdrop-blur-md"></div>
         <div class="relative z-10 w-full max-w-md p-8 text-center text-white animate-fade-in">
@@ -191,7 +192,7 @@
         </div>
     </div>
 
-    <div id="wizardScreen" class="fixed inset-0 z-[100] bg-slate-50 hidden animate-fade-in flex-col">
+    <div id="wizardScreen" class="fixed inset-0 z-[55] bg-slate-50 hidden animate-fade-in flex-col">
         <div class="p-6 h-full flex flex-col">
             <div class="flex justify-between items-center mb-4 pb-4 border-b border-gray-200">
                 <div id="wizardProgress" class="flex gap-1 flex-1 mr-4"></div>
@@ -464,8 +465,11 @@
                         </div>
                         <p id="analysisPeriodLabel" class="text-[9px] text-blue-500 font-bold mt-1"></p>
                     </div>
-                    <div class="flex flex-col gap-2 items-end">
-                        <button onclick="openReportForSelectedMonth()" class="text-[9px] font-black bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-full uppercase tracking-widest shadow-sm hover:bg-indigo-200 flex items-center gap-1 transition-colors">
+                    <div class="flex flex-wrap gap-2 items-center justify-end">
+                        <button onclick="openExcelExportModal()" class="text-[9px] font-black bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-full uppercase tracking-widest shadow-sm hover:bg-emerald-200 flex items-center gap-1.5 transition-colors">
+                            <i class="fas fa-file-excel"></i> Excel İndir
+                        </button>
+                        <button onclick="openReportForSelectedMonth()" class="text-[9px] font-black bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-full uppercase tracking-widest shadow-sm hover:bg-indigo-200 flex items-center gap-1.5 transition-colors">
                             <i class="fas fa-file-invoice"></i> Raporu Oku
                         </button>
                     </div>
@@ -479,10 +483,102 @@
                         <div class="h-56 relative z-10"><canvas id="expensesChart"></canvas></div>
                     </div>
                 </div>
+
+                <!-- ÇOKLU DÖNEM HARCAMA ANALİZİ -->
+                <div class="glass-card p-5 rounded-[2rem] bg-white border border-gray-100 shadow-lg mt-4 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                        <div>
+                            <h3 class="font-black text-sm text-gray-800 flex items-center gap-2">
+                                <i class="fas fa-chart-bar text-indigo-500"></i> Dönemsel Harcama Analizi
+                            </h3>
+                            <p id="multiExpSubtitle" class="text-[10px] text-gray-400 font-bold mt-0.5">Seçili dönem aralığındaki toplam ve aylık ortalama harcamalar</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex flex-wrap gap-1 bg-gray-100 p-1 rounded-xl">
+                                <button onclick="switchMultiExpRange('3')" id="btnMultiRange3" class="text-[10px] font-bold px-2 py-1 rounded-lg text-gray-500 hover:bg-white transition-all">3 Ay</button>
+                                <button onclick="switchMultiExpRange('6')" id="btnMultiRange6" class="text-[10px] font-bold px-2 py-1 rounded-lg text-gray-500 hover:bg-white transition-all">6 Ay</button>
+                                <button onclick="switchMultiExpRange('9')" id="btnMultiRange9" class="text-[10px] font-bold px-2 py-1 rounded-lg text-gray-500 hover:bg-white transition-all">9 Ay</button>
+                                <button onclick="switchMultiExpRange('12')" id="btnMultiRange12" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white shadow-sm text-indigo-600 transition-all">12 Ay</button>
+                                <button onclick="switchMultiExpRange('15')" id="btnMultiRange15" class="text-[10px] font-bold px-2 py-1 rounded-lg text-gray-500 hover:bg-white transition-all">15 Ay</button>
+                                <button onclick="switchMultiExpRange('18')" id="btnMultiRange18" class="text-[10px] font-bold px-2 py-1 rounded-lg text-gray-500 hover:bg-white transition-all">18 Ay</button>
+                                <button onclick="switchMultiExpRange('21')" id="btnMultiRange21" class="text-[10px] font-bold px-2 py-1 rounded-lg text-gray-500 hover:bg-white transition-all">21 Ay</button>
+                                <button onclick="switchMultiExpRange('24')" id="btnMultiRange24" class="text-[10px] font-bold px-2 py-1 rounded-lg text-gray-500 hover:bg-white transition-all">24 Ay</button>
+                                <button onclick="switchMultiExpRange('all')" id="btnMultiRangeAll" class="text-[10px] font-bold px-2 py-1 rounded-lg text-gray-500 hover:bg-white transition-all">Tümü</button>
+                            </div>
+                            <div class="flex gap-1 bg-gray-100 p-1 rounded-xl">
+                                <button onclick="switchMultiExpCurrency('TL')" id="btnMultiCurrTL" class="text-[10px] font-black px-2.5 py-1 rounded-lg bg-blue-600 text-white shadow-sm transition-all">₺ TL</button>
+                                <button onclick="switchMultiExpCurrency('USD')" id="btnMultiCurrUSD" class="text-[10px] font-black px-2.5 py-1 rounded-lg text-gray-500 hover:text-emerald-600 transition-all">$ USD</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 px-3.5 py-2.5 rounded-2xl border border-slate-100">
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="multiExpIncludeCurrent" onchange="toggleMultiExpIncludeCurrent(this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                            <span class="text-[11px] font-bold text-gray-700">Mevcut ayı dahil et <span id="multiExpCurrentLabel" class="text-[10px] text-gray-400 font-semibold"></span></span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <select id="multiExpCatFilter" onchange="renderMultiPeriodExpenseAnalysis()" class="bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-gray-700 outline-none focus:border-indigo-400">
+                                <option value="__ALL__">Tüm Kategoriler</option>
+                            </select>
+                            <div class="flex gap-1 bg-white border border-gray-200 p-0.5 rounded-xl">
+                                <button onclick="switchMultiExpView('category')" id="btnMultiViewCat" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-50 text-indigo-600 transition-all">Kategori</button>
+                                <button onclick="switchMultiExpView('monthly')" id="btnMultiViewMonthly" class="text-[10px] font-bold px-2 py-1 rounded-lg text-gray-400 hover:text-gray-700 transition-all">Aylık</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="multiExpPartialNotice" class="hidden text-[10px] font-bold px-3 py-2 rounded-xl border bg-indigo-50 border-indigo-200 text-indigo-700"></div>
+                    <div id="multiExpUsdNotice" class="hidden text-[10px] font-bold px-3 py-2 rounded-xl border"></div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3 text-center">
+                            <p class="text-[9px] font-bold text-indigo-400 uppercase tracking-wider">Toplam Harcama</p>
+                            <p id="multiExpTotalVal" class="text-sm sm:text-base font-black text-indigo-700 mt-0.5">₺0</p>
+                        </div>
+                        <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-3 text-center">
+                            <p class="text-[9px] font-bold text-emerald-500 uppercase tracking-wider">Aylık Ortalama</p>
+                            <p id="multiExpAvgVal" class="text-sm sm:text-base font-black text-emerald-700 mt-0.5">₺0</p>
+                        </div>
+                        <div class="bg-amber-50/70 border border-amber-100 rounded-2xl p-3 text-center">
+                            <p id="multiExpThirdLabel" class="text-[9px] font-bold text-amber-500 uppercase tracking-wider">En Çok Harcanan</p>
+                            <p id="multiExpThirdVal" class="text-xs sm:text-sm font-black text-amber-700 mt-1 truncate">-</p>
+                        </div>
+                    </div>
+
+                    <div class="relative h-60">
+                        <canvas id="multiPeriodExpenseChart"></canvas>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-[10px] font-black text-gray-500 uppercase tracking-wider">Kategori Bazlı Toplam ve Aylık Ortalama</h4>
+                            <span class="text-[9px] font-bold text-gray-400">Detay için satıra tıklayın</span>
+                        </div>
+                        <div class="overflow-x-auto max-h-64 overflow-y-auto custom-scrollbar border border-gray-100 rounded-2xl">
+                            <table class="w-full text-xs text-left">
+                                <thead class="text-[10px] text-gray-400 bg-gray-50 sticky top-0 border-b">
+                                    <tr>
+                                        <th class="py-2 px-3">Kategori</th>
+                                        <th class="py-2 px-3 text-right">Toplam</th>
+                                        <th class="py-2 px-3 text-right">Aylık Ort.</th>
+                                        <th class="py-2 px-3 text-right">Pay</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="multiExpCategoryTableBody" class="font-bold text-gray-700 divide-y divide-gray-50"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
                 
                 <div class="glass-card p-4 rounded-[2rem] bg-white border border-gray-100 shadow-lg mt-4">
                      <div class="flex flex-col sm:flex-row justify-between items-center mb-2 gap-2">
-                         <h3 class="font-black text-sm text-gray-800 text-center flex-1">Net Durum Değişimi (Trend)</h3>
+                         <div class="flex items-center gap-2 flex-1 justify-center sm:justify-start">
+                             <h3 class="font-black text-sm text-gray-800">Net Durum Değişimi (Trend)</h3>
+                             <button onclick="openTrendFullscreenModal()" title="Tam Ekran İncele" class="text-[10px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded-lg transition-colors flex items-center gap-1">
+                                 <i class="fas fa-expand text-[9px]"></i> Tam Ekran
+                             </button>
+                         </div>
                          
                          <div class="flex gap-1 bg-gray-50 p-1 rounded-lg">
                             <button onclick="switchChartRange('6')" id="btnRange6" class="text-[9px] font-bold px-2 py-1 rounded hover:bg-white hover:shadow-sm text-gray-500 transition-all">6 Ay</button>
@@ -495,7 +591,12 @@
                              <button onclick="switchChartMode('USD')" id="btnChartUSD" class="text-[9px] font-bold px-2 py-1 rounded bg-gray-100 text-gray-500 hover:bg-green-100 hover:text-green-600">USD Bazlı</button>
                          </div>
                      </div>
-                     <div class="h-56"><canvas id="historyTrendChart"></canvas></div>
+                     <div class="h-56 relative cursor-pointer group" onclick="openTrendFullscreenModal()" title="Tam ekran incelemek için tıklayın">
+                         <canvas id="historyTrendChart"></canvas>
+                         <span class="pointer-events-none absolute top-1 right-1 bg-white/85 text-gray-500 group-hover:text-indigo-600 text-[9px] font-bold px-2 py-0.5 rounded-full border border-gray-100 shadow-sm transition-colors">
+                             <i class="fas fa-expand-alt mr-1"></i>Büyüt
+                         </span>
+                     </div>
                 </div>
 
                 <div class="glass-card p-6 rounded-[2rem] bg-white border border-gray-100 shadow-lg">
@@ -761,22 +862,44 @@
                         </div>
                     </div>
 
+                    <div id="editCCModeContainer" class="hidden space-y-2 bg-purple-50/70 p-3 rounded-xl border border-purple-100">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-black text-purple-800 uppercase tracking-wider">Borç Hesaplama Mantığı</span>
+                            <div class="flex gap-1 bg-white p-1 rounded-lg border border-purple-100">
+                                <button type="button" id="btnEditCCManual" onclick="setEditCCMode('manual')" class="text-[10px] font-bold px-2.5 py-1 rounded-md bg-purple-600 text-white transition-all">Direkt Borç</button>
+                                <button type="button" id="btnEditCCLimit" onclick="setEditCCMode('limit')" class="text-[10px] font-bold px-2.5 py-1 rounded-md text-gray-500 hover:text-purple-700 transition-all">Limit - Kullanılabilir</button>
+                            </div>
+                        </div>
+                        <input type="hidden" id="editCCMode" value="manual">
+                    </div>
+
                     <div id="editCCLimitContainer" class="hidden space-y-3 bg-purple-50 p-3 rounded-xl border border-purple-100">
                          <div class="flex gap-2">
                             <div class="flex-1">
-                                <label class="text-[9px] font-bold text-gray-500 uppercase">Kart Limiti</label>
-                                <input type="number" id="editCCLimit" class="w-full p-2 bg-white rounded-lg text-xs font-bold border border-purple-100 outline-none" oninput="calcEditCC()">
+                                <label class="text-[9px] font-bold text-gray-500 uppercase">Toplam Kart Limiti</label>
+                                <input type="number" id="editCCLimit" class="w-full p-2 bg-white rounded-lg text-xs font-bold border border-purple-100 outline-none" oninput="calcEditCC()" placeholder="Örn: 100000">
                             </div>
                             <div class="flex-1">
-                                <label class="text-[9px] font-bold text-gray-500 uppercase">Kullanılabilir</label>
-                                <input type="number" id="editCCAvail" class="w-full p-2 bg-white rounded-lg text-xs font-bold border border-purple-100 outline-none" oninput="calcEditCC()">
+                                <label class="text-[9px] font-bold text-gray-500 uppercase">Kullanılabilir Limit</label>
+                                <input type="number" id="editCCAvail" class="w-full p-2 bg-white rounded-lg text-xs font-bold border border-purple-100 outline-none" oninput="calcEditCC()" placeholder="Örn: 75000">
                             </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[10px] font-bold text-purple-700 bg-white/80 px-3 py-1.5 rounded-lg border border-purple-100">
+                            <span>Hesaplanan Borç (Limit - Kullanılabilir):</span>
+                            <span id="editCCCalcPreview" class="font-black text-xs">₺0</span>
                         </div>
                     </div>
 
                     <div>
-                         <label class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-1 block">Toplam Tutar</label>
+                         <label id="editItemValLabel" class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-1 block">Toplam Tutar</label>
                          <input type="number" id="editItemVal" class="w-full p-4 bg-gray-50 rounded-xl font-bold text-sm border border-gray-100" placeholder="Toplam Tutar">
+                    </div>
+
+                    <div id="editAssetLotsShortcut" class="hidden">
+                        <button type="button" onclick="openAssetLotsFromEdit()" class="w-full py-3 px-4 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl font-black text-xs flex items-center justify-between transition-colors">
+                            <span class="flex items-center gap-2"><i class="fas fa-coins text-amber-500"></i> Alım Geçmişi ve Maliyet Takibi</span>
+                            <i class="fas fa-chevron-right text-amber-400"></i>
+                        </button>
                     </div>
                     
                     <div class="p-4 bg-blue-50 rounded-xl border border-blue-100 flex items-center gap-3">
@@ -799,6 +922,100 @@
         </div>
     </div>
     
+    <div id="assetDetailModal" class="side-panel side-panel-medium">
+        <div class="p-6 h-full flex flex-col">
+            <div class="flex justify-between items-center mb-4 pb-4 border-b border-gray-100">
+                <div class="min-w-0 pr-3">
+                    <h4 id="assetDetailTitle" class="font-black text-xl text-gray-800 tracking-tight truncate">Varlık Detayı</h4>
+                    <p id="assetDetailSubtitle" class="text-[10px] font-bold text-amber-600 uppercase tracking-widest mt-0.5">Alım Geçmişi ve Maliyet Takibi</p>
+                </div>
+                <button onclick="closeAssetDetailModal()" class="text-gray-400 hover:text-red-500 shrink-0"><i class="fas fa-times text-xl"></i></button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto custom-scrollbar pb-10 space-y-4">
+                <input type="hidden" id="assetDetailIndex">
+
+                <!-- Özet KPI Kartları -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-amber-50/80 border border-amber-100 rounded-2xl p-3">
+                        <p class="text-[9px] font-bold text-amber-600 uppercase tracking-wider">Toplam Miktar</p>
+                        <p id="assetDetailTotalQty" class="text-base font-black text-amber-900 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-3">
+                        <p class="text-[9px] font-bold text-blue-600 uppercase tracking-wider">Ort. Alış Maliyeti</p>
+                        <p id="assetDetailAvgCost" class="text-base font-black text-blue-900 mt-0.5">₺0</p>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                        <p class="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Toplam Maliyet</p>
+                        <p id="assetDetailTotalCost" class="text-sm font-black text-slate-800 mt-0.5">₺0</p>
+                    </div>
+                    <div class="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-3">
+                        <p class="text-[9px] font-bold text-emerald-600 uppercase tracking-wider">Güncel Değer / Kâr</p>
+                        <p id="assetDetailCurrentVal" class="text-sm font-black text-emerald-800 mt-0.5">₺0</p>
+                        <p id="assetDetailPnL" class="text-[10px] font-bold text-gray-500 mt-0.5">-</p>
+                    </div>
+                </div>
+
+                <!-- Güncel Birim Fiyat Güncelleme -->
+                <div class="bg-white border border-gray-200 rounded-2xl p-3.5 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[10px] font-black text-gray-600 uppercase tracking-wider">Güncel Birim Fiyat (TL)</label>
+                        <button type="button" id="btnFetchAssetCurrentRate" onclick="fetchAssetDetailRate()" class="text-[10px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1">
+                            <i class="fas fa-sync-alt text-[9px]"></i> Kuru Çek
+                        </button>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="number" step="any" id="assetDetailCurrentPrice" placeholder="Örn: 6200" class="flex-1 p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500">
+                        <button type="button" onclick="updateAssetCurrentPrice()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-sm transition-colors shrink-0">Fiyatı Güncelle</button>
+                    </div>
+                    <p class="text-[10px] text-gray-400 font-medium">Birim fiyatı güncellediğinizde toplam değer otomatik hesaplanır, geçmiş alım kayıtlarınız korunur.</p>
+                </div>
+
+                <!-- Yeni Alım / Satım (Parti) Ekle veya Düzenle -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h5 id="assetLotFormTitle" class="text-xs font-black text-gray-800 flex items-center gap-1.5">
+                            <i class="fas fa-plus-circle text-emerald-500"></i> Yeni Alım / Satım Kaydı Ekle
+                        </h5>
+                        <button type="button" id="btnCancelAssetLotEdit" onclick="resetAssetLotForm()" class="hidden text-[10px] font-bold text-gray-500 hover:text-red-500">Düzenlemeyi İptal Et</button>
+                    </div>
+                    <input type="hidden" id="editAssetLotId" value="">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[9px] font-bold text-gray-400 uppercase block mb-1">İşlem Türü</label>
+                            <select id="assetLotType" class="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold outline-none">
+                                <option value="buy">Alım (+)</option>
+                                <option value="sell">Satım (-)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-bold text-gray-400 uppercase block mb-1">İşlem Tarihi</label>
+                            <input type="date" id="assetLotDate" class="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[9px] font-bold text-gray-400 uppercase block mb-1">Miktar (Gr / Adet)</label>
+                            <input type="number" step="any" id="assetLotAmount" placeholder="Örn: 10" class="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-bold text-gray-400 uppercase block mb-1">Birim Fiyat (TL)</label>
+                            <input type="number" step="any" id="assetLotPrice" placeholder="Örn: 5500" class="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold outline-none">
+                        </div>
+                    </div>
+                    <input type="text" id="assetLotNote" placeholder="Not (Opsiyonel: Kuyumcu, Banka vb.)" class="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold outline-none">
+                    <button type="button" id="btnSaveAssetLot" onclick="saveAssetLot()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md transition-colors">Alım Kaydını Ekle</button>
+                </div>
+
+                <!-- Geçmiş Alım Listesi -->
+                <div>
+                    <h5 class="text-[10px] font-black text-gray-500 uppercase tracking-wider mb-2">Kayıtlı Alım / Satım Geçmişi</h5>
+                    <div id="assetLotsList" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="calcModal" class="side-panel">
         <div class="p-6 h-full flex flex-col">
             <div class="flex justify-between items-center mb-6 pb-4 border-b">
@@ -879,7 +1096,110 @@
         </div>
     </div>
 
-    <div id="monthlyReportModal" class="fixed inset-0 z-[85] hidden flex items-center justify-center">
+    <div id="editHistoryModal" class="side-panel">
+        <div class="p-6 h-full flex flex-col">
+            <div class="flex justify-between items-center mb-6 pb-4 border-b">
+                <div>
+                    <h4 class="font-black text-xl text-gray-800 tracking-tight">Geçmiş Kaydı Düzenle</h4>
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-1">Dönem, Varlık, Borç ve Kur Bilgisi</p>
+                </div>
+                <button onclick="closeEditHistoryModal()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scrollbar space-y-4 pb-6">
+                <input type="hidden" id="editHistIndex">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Dönem (Ay / Yıl)</label>
+                    <input type="month" id="editHistDate" class="w-full p-3.5 bg-gray-50 rounded-xl font-bold text-sm border border-gray-200 outline-none focus:border-indigo-500">
+                    <p class="text-[10px] text-gray-400 mt-1">Hatalı işaretlenmiş dönemi buradan doğrudan değiştirebilirsiniz.</p>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Toplam Varlık (TL)</label>
+                    <input type="number" id="editHistAssets" class="w-full p-3.5 bg-gray-50 rounded-xl font-bold text-sm text-green-600 border border-gray-200 outline-none focus:border-green-500" placeholder="0">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Toplam Borç (TL)</label>
+                    <input type="number" id="editHistDebts" class="w-full p-3.5 bg-gray-50 rounded-xl font-bold text-sm text-red-600 border border-gray-200 outline-none focus:border-red-500" placeholder="0">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Dönem Dolar Kuru (TL)</label>
+                    <input type="number" step="0.01" id="editHistUSDRate" class="w-full p-3.5 bg-blue-50 rounded-xl font-bold text-sm text-blue-600 border border-blue-100 outline-none focus:border-blue-500" placeholder="Örn: 34.50">
+                </div>
+            </div>
+            <div class="pt-4 border-t border-gray-100 flex gap-3 shrink-0">
+                <button onclick="closeEditHistoryModal()" class="flex-1 py-3.5 bg-gray-100 text-gray-600 font-black rounded-xl text-xs hover:bg-gray-200 transition-colors">Vazgeç</button>
+                <button onclick="saveEditedHistoryRecord()" class="flex-1 py-3.5 bg-indigo-600 text-white font-black rounded-xl text-xs hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition-colors">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="trendFullscreenModal" class="fixed inset-0 z-[245] hidden flex-col bg-white p-4 sm:p-6 animate-fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200 shrink-0">
+            <div>
+                <h3 class="text-lg sm:text-xl font-black text-gray-800 tracking-tight flex items-center gap-2">
+                    <i class="fas fa-chart-bar text-indigo-600"></i> Net Durum Değişimi (Tam Ekran)
+                </h3>
+                <p id="trendFullscreenSubtitle" class="text-[11px] text-gray-400 font-bold mt-0.5">Aylık varlık, borç ve net durum karşılaştırması</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex gap-1 bg-gray-100 p-1 rounded-xl">
+                    <button onclick="switchChartRange('6')" id="btnFsRange6" class="text-[11px] font-bold px-3 py-1.5 rounded-lg text-gray-500 hover:bg-white transition-all">6 Ay</button>
+                    <button onclick="switchChartRange('12')" id="btnFsRange12" class="text-[11px] font-bold px-3 py-1.5 rounded-lg text-gray-500 hover:bg-white transition-all">1 Yıl</button>
+                    <button onclick="switchChartRange('all')" id="btnFsRangeAll" class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-white shadow-sm text-gray-800 transition-all">Tümü</button>
+                </div>
+                <div class="flex gap-1 bg-gray-100 p-1 rounded-xl">
+                    <button onclick="switchChartMode('TL')" id="btnFsChartTL" class="text-[11px] font-black px-3 py-1.5 rounded-lg bg-blue-600 text-white shadow-sm transition-all">₺ TL Bazlı</button>
+                    <button onclick="switchChartMode('USD')" id="btnFsChartUSD" class="text-[11px] font-black px-3 py-1.5 rounded-lg text-gray-500 hover:text-emerald-600 transition-all">$ USD Bazlı</button>
+                </div>
+                <button onclick="closeTrendFullscreenModal()" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 font-black rounded-xl text-xs flex items-center gap-1.5 transition-colors">
+                    <i class="fas fa-times"></i> Kapat
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 min-h-0 relative pt-4">
+            <canvas id="historyTrendChartFullscreen"></canvas>
+        </div>
+    </div>
+
+    <div id="excelExportModal" class="fixed inset-0 z-[240] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeExcelExportModal()"></div>
+        <div class="bg-white rounded-3xl p-6 w-[90%] max-w-md relative z-10 shadow-2xl animate-fade-in border-2 border-white space-y-4">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center">
+                        <i class="fas fa-file-excel text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-black text-gray-800 tracking-tight">Verileri Excel Olarak İndir</h3>
+                        <p class="text-[10px] text-gray-400 font-bold">Tüm ayların verileri .xlsx dosyası olarak indirilir</p>
+                    </div>
+                </div>
+                <button onclick="closeExcelExportModal()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times text-lg"></i></button>
+            </div>
+            <div class="space-y-3">
+                <button onclick="exportDataToExcel('simple')" class="w-full text-left p-4 rounded-2xl border-2 border-gray-100 hover:border-blue-400 hover:bg-blue-50/40 transition-all group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-sm text-gray-800 group-hover:text-blue-700 flex items-center gap-2">
+                            <i class="fas fa-table text-blue-500"></i> Basit Veri
+                        </span>
+                        <span class="text-[9px] font-black uppercase bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">1 Sayfa</span>
+                    </div>
+                    <p class="text-[11px] text-gray-500 font-medium mt-1.5 leading-relaxed">Yalnızca geçmiş kayıtlardaki tüm ayların <b>Varlık, Borç, Net Durum ve Dolar Kuru</b> (TL ve USD) bilgilerini içerir.</p>
+                </button>
+                <button onclick="exportDataToExcel('detailed')" class="w-full text-left p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50/30 hover:border-emerald-500 hover:bg-emerald-50 transition-all group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-sm text-gray-800 group-hover:text-emerald-700 flex items-center gap-2">
+                            <i class="fas fa-layer-group text-emerald-600"></i> Detaylı Veri
+                        </span>
+                        <span class="text-[9px] font-black uppercase bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">3 Sayfa</span>
+                    </div>
+                    <p class="text-[11px] text-gray-500 font-medium mt-1.5 leading-relaxed">Geçmiş borç/varlık kayıtlarına ek olarak <b>aylık kategori bazlı harcama özetini</b> ve <b>tüm harcamaların nereye yapıldığını</b> (tarih, kategori, açıklama, TL ve USD tutar) içerir.</p>
+                </button>
+            </div>
+            <button onclick="closeExcelExportModal()" class="w-full py-2.5 bg-gray-100 text-gray-500 font-bold rounded-xl text-xs hover:bg-gray-200 transition-colors">Kapat</button>
+        </div>
+    </div>
+
+    <div id="monthlyReportModal" class="fixed inset-0 z-[250] hidden flex items-center justify-center">
         <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeMonthlyReport()"></div>
         <div class="bg-white rounded-[2rem] p-5 w-[90%] max-w-sm relative z-10 shadow-2xl animate-fade-in max-h-[80vh] flex flex-col border border-indigo-100 mb-20">
             <div class="text-center mb-4">
@@ -1039,8 +1359,15 @@
         let assetsChartInstance = null;
         let expensesChartInstance = null;
         let trendChartInstance = null;
+        let trendFullscreenChartInstance = null;
         let trendMode = 'TL';
-        let trendRange = 'all'; 
+        let trendRange = 'all';
+        let multiPeriodExpenseChartInstance = null;
+        let multiExpRange = '12';
+        let multiExpCurrency = 'TL';
+        let multiExpIncludeCurrent = false;
+        let multiExpView = 'category';
+        let sidePanelZCounter = 120;
         let adviceInterval = null;
         window.userInvites = [];
         let currentExpenseDateOffset = 0;
@@ -1184,6 +1511,86 @@
             closeAllPopupsUIOnly();
             popPanelHistory();
         }
+
+        function syncOverlayForSidePanels() {
+            const overlay = document.getElementById('overlay');
+            if (!overlay) return;
+            const openPanels = Array.from(document.querySelectorAll('.side-panel.open'));
+            if (openPanels.length > 0) {
+                let maxZ = 120;
+                openPanels.forEach(p => {
+                    const z = parseInt(p.style.zIndex || getComputedStyle(p).zIndex, 10) || 120;
+                    if (z > maxZ) maxZ = z;
+                });
+                overlay.style.zIndex = String(maxZ - 1);
+                overlay.classList.add('active');
+            } else {
+                overlay.classList.remove('active');
+                overlay.style.zIndex = '115';
+                sidePanelZCounter = 120;
+            }
+        }
+
+        function bringSidePanelToFront(panelEl) {
+            if (!panelEl) return;
+            sidePanelZCounter += 2;
+            panelEl.style.zIndex = String(sidePanelZCounter);
+            const overlay = document.getElementById('overlay');
+            if (overlay) {
+                overlay.style.zIndex = String(sidePanelZCounter - 1);
+                overlay.classList.add('active');
+            }
+        }
+
+        function handleOverlayClick() {
+            const openPanels = Array.from(document.querySelectorAll('.side-panel.open'));
+            if (openPanels.length > 0) {
+                openPanels.sort((a, b) => {
+                    const za = parseInt(a.style.zIndex || getComputedStyle(a).zIndex, 10) || 120;
+                    const zb = parseInt(b.style.zIndex || getComputedStyle(b).zIndex, 10) || 120;
+                    return zb - za;
+                });
+                const topPanel = openPanels[0];
+                topPanel.classList.remove('open');
+                setTimeout(() => {
+                    topPanel.classList.add('hidden');
+                    syncOverlayForSidePanels();
+                }, 300);
+                syncOverlayForSidePanels();
+                if (openPanels.length === 1) popPanelHistory();
+                return;
+            }
+            closeAllPopups();
+        }
+
+        // Tüm .side-panel açılma/kapanma olaylarını izleyerek açılan her yan paneli otomatik olarak tüm ekranların önüne getir
+        (function initSidePanelStackManager() {
+            const observer = new MutationObserver(mutations => {
+                mutations.forEach(m => {
+                    if (m.type === 'attributes' && m.attributeName === 'class') {
+                        const el = m.target;
+                        if (el.classList.contains('open')) {
+                            if (!el.dataset.zElevated) {
+                                el.dataset.zElevated = '1';
+                                bringSidePanelToFront(el);
+                            }
+                        } else if (el.dataset.zElevated) {
+                            delete el.dataset.zElevated;
+                            syncOverlayForSidePanels();
+                        }
+                    }
+                });
+            });
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll('.side-panel').forEach(panel => {
+                    observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+                });
+            });
+            // Script zaten body sonunda çalıştığı için mevcut panelleri hemen bağla
+            document.querySelectorAll('.side-panel').forEach(panel => {
+                observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+            });
+        })();
 
         function showAppAlert(message) {
             document.getElementById('appAlertMsg').innerText = message;
@@ -1718,6 +2125,7 @@
             document.getElementById('analysisDateFilter').value = `${yyyy}-${mm}`;
             
             renderCharts(); 
+            renderMultiPeriodExpenseAnalysis();
             renderHistoryTable(); 
             renderTrendChart();   
 
@@ -2942,8 +3350,12 @@
                 html = `<select id="${prefix}_sub" class="${cmnCls} mb-2" onchange="fetchInlineRate('${prefix}', '${type}')">${options}</select>
                         <input type="text" id="${prefix}_name" placeholder="Özel İsim (Opsiyonel)" class="${cmnCls} mb-2">
                         <div class="flex gap-2 mb-2">
-                            <input type="number" id="${prefix}_amount" placeholder="Miktar (Adet/Gr)" class="${cmnCls} w-1/2" oninput="calcInlineMarket('${prefix}')">
-                            <input type="number" step="any" id="${prefix}_rate" placeholder="Birim Kur" class="${cmnCls} w-1/2 border-blue-200" title="Kur" oninput="calcInlineMarket('${prefix}')">
+                            <input type="number" step="any" id="${prefix}_amount" placeholder="Miktar (Adet/Gr)" class="${cmnCls} w-1/2" oninput="calcInlineMarket('${prefix}')">
+                            <input type="number" step="any" id="${prefix}_rate" placeholder="Birim Kur (TL)" class="${cmnCls} w-1/2 border-blue-200" title="Kur" oninput="calcInlineMarket('${prefix}')">
+                        </div>
+                        <div class="mb-2">
+                            <label class="text-[9px] font-bold text-gray-400 uppercase block mb-1">Alım Tarihi</label>
+                            <input type="date" id="${prefix}_buyDate" value="${new Date().toISOString().slice(0,10)}" class="${cmnCls}">
                         </div>
                         <div class="mb-2">
                             <label class="text-[9px] font-bold text-gray-400 uppercase block mb-1">Veya Direkt Toplam Tutar Girin (TL)</label>
@@ -3057,12 +3469,30 @@
             } else {
                 const sub = document.getElementById(`${prefix}_sub`).value;
                 const amount = parseFloat(document.getElementById(`${prefix}_amount`).value) || 0;
-                finalVal = parseFloat(document.getElementById(`${prefix}_total`).value) || 0;
+                const rate = parseFloat(document.getElementById(`${prefix}_rate`).value) || 0;
+                const buyDateEl = document.getElementById(`${prefix}_buyDate`);
+                const buyDate = (buyDateEl && buyDateEl.value) ? buyDateEl.value : new Date().toISOString().slice(0, 10);
+                finalVal = parseFloat(document.getElementById(`${prefix}_total`).value) || (amount * rate) || 0;
+                const effectiveUnitPrice = rate > 0 ? rate : (amount > 0 ? finalVal / amount : 0);
                 
                 if (!finalName) {
                     finalName = amount > 0 ? `${amount} ${sub}` : `${sub}`;
                 }
-                itemObj = { name: finalName, val: finalVal };
+                itemObj = {
+                    name: finalName,
+                    val: finalVal,
+                    assetType: type,
+                    subType: sub,
+                    unitPrice: effectiveUnitPrice,
+                    lots: amount > 0 ? [{
+                        id: Date.now(),
+                        type: 'buy',
+                        date: buyDate,
+                        amount: amount,
+                        unitPrice: effectiveUnitPrice,
+                        note: ''
+                    }] : []
+                };
             }
 
             state[targetArray].unshift(itemObj); 
@@ -3343,7 +3773,14 @@
             const sortedAssets = [...state.assets].sort((a,b) => (b.val||0) - (a.val||0));
             let assetHTML = sortedAssets.map((a) => {
                 const originalIndex = state.assets.indexOf(a);
-                return createRow(a.name + (a.excludeFromNetWorth ? ' <span class="text-[8px] text-red-400 font-bold ml-1 bg-red-50 px-1 rounded">(Dahil Değil)</span>' : ''), a.val||0, 'assets', originalIndex, '', '', a.excludeFromNetWorth);
+                let lotBadge = '';
+                if (Array.isArray(a.lots) && a.lots.length > 0) {
+                    const netQty = a.lots.reduce((s, l) => s + ((l.type === 'sell' ? -1 : 1) * (parseFloat(l.amount) || 0)), 0);
+                    const qtyStr = Number(netQty.toFixed(4)).toLocaleString('tr-TR');
+                    lotBadge = ` <span class="text-[8px] text-amber-700 font-bold ml-1 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full"><i class="fas fa-history mr-0.5"></i>${qtyStr} br • ${a.lots.length} işlem</span>`;
+                }
+                const exclBadge = a.excludeFromNetWorth ? ' <span class="text-[8px] text-red-400 font-bold ml-1 bg-red-50 px-1 rounded">(Dahil Değil)</span>' : '';
+                return createRow(a.name + lotBadge + exclBadge, a.val||0, 'assets', originalIndex, 'hover:border-amber-200 hover:bg-amber-50/30 transition-colors', `openAssetDetailModal(${originalIndex})`, a.excludeFromNetWorth);
             }).join(''); 
             document.getElementById('detailedAssetsList').innerHTML = assetHTML || '<span class="text-gray-300 text-[10px]">Kayıtlı varlık yok</span>'; 
         }
@@ -3361,12 +3798,42 @@
             } 
         }
         
+        function setEditCCMode(mode) {
+            const modeInp = document.getElementById('editCCMode');
+            const ccContainer = document.getElementById('editCCLimitContainer');
+            const btnMan = document.getElementById('btnEditCCManual');
+            const btnLim = document.getElementById('btnEditCCLimit');
+            const valLabel = document.getElementById('editItemValLabel');
+            const valInp = document.getElementById('editItemVal');
+
+            if (modeInp) modeInp.value = mode;
+
+            if (mode === 'limit') {
+                ccContainer.classList.remove('hidden');
+                btnLim.className = 'text-[10px] font-bold px-2.5 py-1 rounded-md bg-purple-600 text-white transition-all';
+                btnMan.className = 'text-[10px] font-bold px-2.5 py-1 rounded-md text-gray-500 hover:text-purple-700 transition-all';
+                if (valLabel) valLabel.innerText = 'Hesaplanan Borç Tutarı (TL)';
+                if (valInp) valInp.readOnly = true;
+                calcEditCC();
+            } else {
+                ccContainer.classList.add('hidden');
+                btnMan.className = 'text-[10px] font-bold px-2.5 py-1 rounded-md bg-purple-600 text-white transition-all';
+                btnLim.className = 'text-[10px] font-bold px-2.5 py-1 rounded-md text-gray-500 hover:text-purple-700 transition-all';
+                if (valLabel) valLabel.innerText = 'Güncel Borç Tutarı (TL)';
+                if (valInp) valInp.readOnly = false;
+            }
+        }
+
         function openEditModal(type, index) { 
             const item = state[type][index]; 
             document.getElementById('editItemName').value = item.name; 
-            document.getElementById('editItemVal').value = item.val || item.totalDebt || 0; 
+            const valInp = document.getElementById('editItemVal');
+            valInp.value = item.val || item.totalDebt || 0;
+            valInp.readOnly = false;
             document.getElementById('editItemType').value = type; 
             document.getElementById('editItemIndex').value = index; 
+            const valLabel = document.getElementById('editItemValLabel');
+            if (valLabel) valLabel.innerText = 'Toplam Tutar';
             
             const chk = document.getElementById('editExcludeNetWorth');
             if (type === 'loans') chk.checked = item.excludeFromDebt || false;
@@ -3374,11 +3841,15 @@
             
             const loanSpecificContainer = document.getElementById('editLoanSpecificContainer');
             const loanContainer = document.getElementById('editLoanContainer');
+            const ccModeContainer = document.getElementById('editCCModeContainer');
             const ccContainer = document.getElementById('editCCLimitContainer');
+            const assetLotsShortcut = document.getElementById('editAssetLotsShortcut');
             
             loanSpecificContainer.classList.add('hidden');
             loanContainer.classList.add('hidden');
+            ccModeContainer.classList.add('hidden');
             ccContainer.classList.add('hidden');
+            assetLotsShortcut.classList.add('hidden');
 
             if (type === 'loans') {
                 loanSpecificContainer.classList.remove('hidden');
@@ -3389,10 +3860,17 @@
                 document.getElementById('editLoanMonths').value = item.totalMonths || 0;
                 document.getElementById('editLoanDate').value = item.startDate || '';
             } 
-            else if (type === 'debts' && item.calcMode) {
-                ccContainer.classList.remove('hidden');
-                document.getElementById('editCCLimit').value = item.limit || 0;
-                document.getElementById('editCCAvail').value = item.avail || 0;
+            else if (type === 'debts') {
+                ccModeContainer.classList.remove('hidden');
+                document.getElementById('editCCLimit').value = item.limit || '';
+                document.getElementById('editCCAvail').value = item.avail || '';
+                setEditCCMode(item.calcMode ? 'limit' : 'manual');
+                if (!item.calcMode) {
+                    valInp.value = item.val || 0;
+                }
+            }
+            else if (type === 'assets') {
+                assetLotsShortcut.classList.remove('hidden');
             }
             
             const modal = document.getElementById('editItemModal');
@@ -3412,14 +3890,17 @@
         function calcEditCC() {
             const l = parseFloat(document.getElementById('editCCLimit').value) || 0;
             const a = parseFloat(document.getElementById('editCCAvail').value) || 0;
-            document.getElementById('editItemVal').value = Math.max(0, l - a);
+            const debt = Math.max(0, l - a);
+            document.getElementById('editItemVal').value = debt;
+            const prevEl = document.getElementById('editCCCalcPreview');
+            if (prevEl) prevEl.innerText = '₺' + debt.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
         }
         
         function saveEditedItem() { 
             const type = document.getElementById('editItemType').value; 
             const idx = parseInt(document.getElementById('editItemIndex').value); 
             const name = document.getElementById('editItemName').value; 
-            const val = parseFloat(document.getElementById('editItemVal').value); 
+            const val = parseFloat(document.getElementById('editItemVal').value) || 0; 
             const excluded = document.getElementById('editExcludeNetWorth').checked;
 
             if(state[type][idx]) { 
@@ -3434,16 +3915,29 @@
                     state[type][idx].totalMonths = parseFloat(document.getElementById('editLoanMonths').value) || 0;
                     state[type][idx].startDate = document.getElementById('editLoanDate').value;
                 } else if (type === 'debts') {
-                    state[type][idx].val = val;
+                    const ccMode = document.getElementById('editCCMode').value;
+                    const isLimitMode = (ccMode === 'limit');
+                    state[type][idx].calcMode = isLimitMode;
                     state[type][idx].excludeFromNetWorth = excluded;
                     
-                    if (state[type][idx].calcMode) {
-                        state[type][idx].limit = parseFloat(document.getElementById('editCCLimit').value) || 0;
-                        state[type][idx].avail = parseFloat(document.getElementById('editCCAvail').value) || 0;
+                    if (isLimitMode) {
+                        const l = parseFloat(document.getElementById('editCCLimit').value) || 0;
+                        const a = parseFloat(document.getElementById('editCCAvail').value) || 0;
+                        state[type][idx].limit = l;
+                        state[type][idx].avail = a;
+                        state[type][idx].val = Math.max(0, l - a);
+                    } else {
+                        state[type][idx].val = val;
                     }
                 } else { 
                     state[type][idx].val = val; 
                     state[type][idx].excludeFromNetWorth = excluded;
+                    if (type === 'assets' && Array.isArray(state[type][idx].lots) && state[type][idx].lots.length > 0) {
+                        const netQty = state[type][idx].lots.reduce((s, l) => s + ((l.type === 'sell' ? -1 : 1) * (parseFloat(l.amount) || 0)), 0);
+                        if (netQty > 0) {
+                            state[type][idx].unitPrice = Number((val / netQty).toFixed(4));
+                        }
+                    }
                 }
                 
                 saveToCloud(); 
@@ -3458,12 +3952,333 @@
             } 
         }
 
+        // --- VARLIK ALIM GEÇMİŞİ (LOT / PARTİ TAKİBİ) ---
+        function openAssetLotsFromEdit() {
+            const idx = parseInt(document.getElementById('editItemIndex').value, 10);
+            if (!isNaN(idx)) {
+                openAssetDetailModal(idx);
+            }
+        }
+
+        function detectAssetSubType(item) {
+            if (item.subType && apiMapping[item.subType]) return item.subType;
+            const n = (item.name || '').toLowerCase();
+            if (n.includes('24 ayar') || n.includes('gram altın') || n.includes('gr.')) return 'Gr. (24 Ayar)';
+            if (n.includes('22 ayar') || n.includes('ajda') || n.includes('bilezik')) return 'Gr & Ajda (22 Ayar)';
+            if (n.includes('çeyrek')) return 'Çeyrek';
+            if (n.includes('yarım')) return 'Yarım';
+            if (n.includes('tam altın')) return 'Tam';
+            if (n.includes('dolar') || n.includes('usd')) return 'Dolar';
+            if (n.includes('euro') || n.includes('eur')) return 'Euro';
+            if (n.includes('gbp') || n.includes('sterlin')) return 'GBP';
+            if (n.includes('frang') || n.includes('chf')) return 'İsviçre Frangı';
+            if (n.includes('gümüş')) return 'Gümüş';
+            return null;
+        }
+
+        function formatLotDateTR(isoDate) {
+            if (!isoDate) return '-';
+            const parts = String(isoDate).split('-');
+            if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}`;
+            return isoDate;
+        }
+
+        function resetAssetLotForm() {
+            document.getElementById('editAssetLotId').value = '';
+            document.getElementById('assetLotType').value = 'buy';
+            document.getElementById('assetLotDate').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('assetLotAmount').value = '';
+            document.getElementById('assetLotPrice').value = '';
+            document.getElementById('assetLotNote').value = '';
+            document.getElementById('assetLotFormTitle').innerHTML = '<i class="fas fa-plus-circle text-emerald-500"></i> Yeni Alım / Satım Kaydı Ekle';
+            document.getElementById('btnSaveAssetLot').innerText = 'Alım Kaydını Ekle';
+            document.getElementById('btnCancelAssetLotEdit').classList.add('hidden');
+        }
+
+        function openAssetDetailModal(index) {
+            const item = state.assets[index];
+            if (!item) return;
+            if (!Array.isArray(item.lots)) item.lots = [];
+
+            document.getElementById('assetDetailIndex').value = index;
+            resetAssetLotForm();
+            renderAssetDetailModal();
+
+            const modal = document.getElementById('assetDetailModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.add('open'), 10);
+            pushPanelHistory();
+        }
+
+        function closeAssetDetailModal() {
+            const modal = document.getElementById('assetDetailModal');
+            modal.classList.remove('open');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+            syncOverlayForSidePanels();
+            if (document.querySelectorAll('.side-panel.open').length === 0) popPanelHistory();
+        }
+
+        function renderAssetDetailModal() {
+            const idx = parseInt(document.getElementById('assetDetailIndex').value, 10);
+            const item = state.assets[idx];
+            if (!item) return;
+            if (!Array.isArray(item.lots)) item.lots = [];
+
+            const detectedSub = detectAssetSubType(item);
+            document.getElementById('assetDetailTitle').innerText = item.name || 'Varlık';
+            document.getElementById('assetDetailSubtitle').innerText = detectedSub ? `${detectedSub} • Alım Geçmişi ve Maliyet` : 'Alım Geçmişi ve Maliyet Takibi';
+
+            const fetchBtn = document.getElementById('btnFetchAssetCurrentRate');
+            if (fetchBtn) {
+                if (detectedSub) fetchBtn.classList.remove('hidden');
+                else fetchBtn.classList.add('hidden');
+            }
+
+            let totalBuyQty = 0;
+            let totalBuyCost = 0;
+            let netQty = 0;
+            item.lots.forEach(l => {
+                const amt = parseFloat(l.amount) || 0;
+                const pr = parseFloat(l.unitPrice) || 0;
+                if (l.type === 'sell') {
+                    netQty -= amt;
+                } else {
+                    netQty += amt;
+                    totalBuyQty += amt;
+                    totalBuyCost += amt * pr;
+                }
+            });
+            netQty = Math.max(0, netQty);
+            const avgBuyPrice = totalBuyQty > 0 ? totalBuyCost / totalBuyQty : 0;
+            const remainingCost = netQty * avgBuyPrice;
+
+            let currentUnitPrice = parseFloat(item.unitPrice) || 0;
+            if (currentUnitPrice <= 0 && netQty > 0 && item.val > 0) {
+                currentUnitPrice = item.val / netQty;
+            }
+            const priceInp = document.getElementById('assetDetailCurrentPrice');
+            if (priceInp) priceInp.value = currentUnitPrice > 0 ? Number(currentUnitPrice.toFixed(2)) : '';
+
+            const currentVal = netQty > 0 && currentUnitPrice > 0 ? netQty * currentUnitPrice : (item.val || 0);
+            const pnl = remainingCost > 0 ? currentVal - remainingCost : 0;
+            const pnlPct = remainingCost > 0 ? (pnl / remainingCost) * 100 : 0;
+
+            document.getElementById('assetDetailTotalQty').innerText = netQty > 0 ? Number(netQty.toFixed(4)).toLocaleString('tr-TR') : '-';
+            document.getElementById('assetDetailAvgCost').innerText = avgBuyPrice > 0 ? '₺' + Math.round(avgBuyPrice).toLocaleString('tr-TR') : '-';
+            document.getElementById('assetDetailTotalCost').innerText = remainingCost > 0 ? '₺' + Math.round(remainingCost).toLocaleString('tr-TR') : '-';
+            document.getElementById('assetDetailCurrentVal').innerText = '₺' + Math.round(currentVal).toLocaleString('tr-TR');
+
+            const pnlEl = document.getElementById('assetDetailPnL');
+            if (remainingCost > 0) {
+                const sign = pnl >= 0 ? '+' : '';
+                pnlEl.className = `text-[10px] font-black mt-0.5 ${pnl >= 0 ? 'text-emerald-600' : 'text-red-500'}`;
+                pnlEl.innerText = `${sign}₺${Math.round(pnl).toLocaleString('tr-TR')} (${sign}%${pnlPct.toFixed(1)})`;
+            } else {
+                pnlEl.className = 'text-[10px] font-bold text-gray-400 mt-0.5';
+                pnlEl.innerText = 'Alım kaydı eklendikçe hesaplanır';
+            }
+
+            const listEl = document.getElementById('assetLotsList');
+            if (item.lots.length === 0) {
+                listEl.innerHTML = '<div class="text-center text-gray-400 text-xs py-5 bg-gray-50 rounded-2xl border border-dashed border-gray-200">Henüz alım kaydı yok. Yukarıdan tarih, miktar ve alış fiyatı girerek takip etmeye başlayabilirsiniz.</div>';
+                return;
+            }
+
+            const sortedLots = [...item.lots].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || 0) - (a.id || 0));
+            listEl.innerHTML = sortedLots.map(l => {
+                const amt = parseFloat(l.amount) || 0;
+                const pr = parseFloat(l.unitPrice) || 0;
+                const total = amt * pr;
+                const isSell = l.type === 'sell';
+                let lotPnlHtml = '';
+                if (!isSell && currentUnitPrice > 0 && pr > 0) {
+                    const diff = (currentUnitPrice - pr) * amt;
+                    const pct = ((currentUnitPrice - pr) / pr) * 100;
+                    const sign = diff >= 0 ? '+' : '';
+                    lotPnlHtml = `<span class="text-[9px] font-black px-1.5 py-0.5 rounded-md ${diff >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}">${sign}₺${Math.round(diff).toLocaleString('tr-TR')} (${sign}%${pct.toFixed(1)})</span>`;
+                }
+                return `
+                <div class="p-3 bg-white border border-gray-100 rounded-2xl shadow-sm flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${isSell ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-700'}">${isSell ? 'Satım' : 'Alım'}</span>
+                            <span class="text-xs font-black text-gray-800">${Number(amt.toFixed(4)).toLocaleString('tr-TR')} br × ₺${pr.toLocaleString('tr-TR')}</span>
+                            ${lotPnlHtml}
+                        </div>
+                        <p class="text-[10px] text-gray-400 font-bold mt-1">
+                            <i class="far fa-calendar-alt mr-1"></i>${formatLotDateTR(l.date)}${l.note ? ` • ${l.note}` : ''}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <div class="text-right">
+                            <p class="text-xs font-black ${isSell ? 'text-red-500' : 'text-gray-800'}">${isSell ? '-' : ''}₺${Math.round(total).toLocaleString('tr-TR')}</p>
+                        </div>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="editAssetLot(${l.id})" title="Düzenle" class="w-7 h-7 rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-100 flex items-center justify-center"><i class="fas fa-pen text-[10px]"></i></button>
+                            <button type="button" onclick="deleteAssetLot(${l.id})" title="Sil" class="w-7 h-7 rounded-lg bg-red-50 text-red-400 hover:bg-red-100 flex items-center justify-center"><i class="fas fa-trash text-[10px]"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function syncAssetValFromLots(item) {
+            if (!item || !Array.isArray(item.lots)) return;
+            const netQty = Math.max(0, item.lots.reduce((s, l) => s + ((l.type === 'sell' ? -1 : 1) * (parseFloat(l.amount) || 0)), 0));
+            let unitPrice = parseFloat(item.unitPrice) || 0;
+            if (unitPrice <= 0 && item.lots.length > 0) {
+                const latest = [...item.lots].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+                unitPrice = parseFloat(latest.unitPrice) || 0;
+                item.unitPrice = unitPrice;
+            }
+            if (netQty > 0 && unitPrice > 0) {
+                item.val = Number((netQty * unitPrice).toFixed(2));
+            } else if (item.lots.length > 0 && netQty === 0) {
+                item.val = 0;
+            }
+        }
+
+        function saveAssetLot() {
+            const idx = parseInt(document.getElementById('assetDetailIndex').value, 10);
+            const item = state.assets[idx];
+            if (!item) return;
+            if (!Array.isArray(item.lots)) item.lots = [];
+
+            const editId = document.getElementById('editAssetLotId').value;
+            const type = document.getElementById('assetLotType').value || 'buy';
+            const date = document.getElementById('assetLotDate').value || new Date().toISOString().slice(0, 10);
+            const amount = parseFloat(document.getElementById('assetLotAmount').value);
+            const unitPrice = parseFloat(document.getElementById('assetLotPrice').value);
+            const note = (document.getElementById('assetLotNote').value || '').trim();
+
+            if (!amount || amount <= 0) return showAppAlert('Lütfen geçerli bir miktar girin.');
+            if (!unitPrice || unitPrice <= 0) return showAppAlert('Lütfen geçerli bir birim fiyat girin.');
+
+            if (editId) {
+                const lot = item.lots.find(l => String(l.id) === String(editId));
+                if (lot) {
+                    lot.type = type;
+                    lot.date = date;
+                    lot.amount = amount;
+                    lot.unitPrice = unitPrice;
+                    lot.note = note;
+                }
+            } else {
+                item.lots.push({
+                    id: Date.now(),
+                    type,
+                    date,
+                    amount,
+                    unitPrice,
+                    note
+                });
+                if (!item.unitPrice || item.unitPrice <= 0) {
+                    item.unitPrice = unitPrice;
+                }
+            }
+
+            syncAssetValFromLots(item);
+            saveToCloud();
+            resetAssetLotForm();
+            renderAssetDetailModal();
+            if (!document.getElementById('wizardScreen').classList.contains('hidden')) {
+                renderWizardLists();
+            } else {
+                updateDashboardUI();
+            }
+        }
+
+        function editAssetLot(lotId) {
+            const idx = parseInt(document.getElementById('assetDetailIndex').value, 10);
+            const item = state.assets[idx];
+            if (!item || !Array.isArray(item.lots)) return;
+            const lot = item.lots.find(l => String(l.id) === String(lotId));
+            if (!lot) return;
+
+            document.getElementById('editAssetLotId').value = lot.id;
+            document.getElementById('assetLotType').value = lot.type || 'buy';
+            document.getElementById('assetLotDate').value = lot.date || new Date().toISOString().slice(0, 10);
+            document.getElementById('assetLotAmount').value = lot.amount || '';
+            document.getElementById('assetLotPrice').value = lot.unitPrice || '';
+            document.getElementById('assetLotNote').value = lot.note || '';
+            document.getElementById('assetLotFormTitle').innerHTML = '<i class="fas fa-pen text-blue-500"></i> Kaydı Düzenle';
+            document.getElementById('btnSaveAssetLot').innerText = 'Değişiklikleri Kaydet';
+            document.getElementById('btnCancelAssetLotEdit').classList.remove('hidden');
+            document.getElementById('assetLotAmount').focus();
+        }
+
+        function deleteAssetLot(lotId) {
+            const idx = parseInt(document.getElementById('assetDetailIndex').value, 10);
+            const item = state.assets[idx];
+            if (!item || !Array.isArray(item.lots)) return;
+            showConfirm('Bu alım/satım kaydını silmek istediğinize emin misiniz?', () => {
+                item.lots = item.lots.filter(l => String(l.id) !== String(lotId));
+                syncAssetValFromLots(item);
+                saveToCloud();
+                renderAssetDetailModal();
+                if (!document.getElementById('wizardScreen').classList.contains('hidden')) {
+                    renderWizardLists();
+                } else {
+                    updateDashboardUI();
+                }
+            });
+        }
+
+        function updateAssetCurrentPrice() {
+            const idx = parseInt(document.getElementById('assetDetailIndex').value, 10);
+            const item = state.assets[idx];
+            if (!item) return;
+            const newPrice = parseFloat(document.getElementById('assetDetailCurrentPrice').value);
+            if (!newPrice || newPrice <= 0) return showAppAlert('Lütfen geçerli bir güncel birim fiyat girin.');
+
+            item.unitPrice = newPrice;
+            syncAssetValFromLots(item);
+            saveToCloud();
+            renderAssetDetailModal();
+            if (!document.getElementById('wizardScreen').classList.contains('hidden')) {
+                renderWizardLists();
+            } else {
+                updateDashboardUI();
+            }
+            showAppAlert('Güncel birim fiyat ve toplam varlık değeri güncellendi.');
+        }
+
+        async function fetchAssetDetailRate() {
+            const idx = parseInt(document.getElementById('assetDetailIndex').value, 10);
+            const item = state.assets[idx];
+            if (!item) return;
+            const sub = detectAssetSubType(item);
+            if (!sub || !apiMapping[sub]) return showAppAlert('Bu varlık için otomatik kur bulunamadı, elle girebilirsiniz.');
+
+            const btn = document.getElementById('btnFetchAssetCurrentRate');
+            const origText = btn ? btn.innerHTML : '';
+            if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin text-[9px]"></i> Çekiliyor...';
+            try {
+                const res = await fetch('https://finans.truncgil.com/today.json');
+                const data = await res.json();
+                const rateData = data[apiMapping[sub]];
+                if (rateData) {
+                    const rateStr = rateData.Alış || rateData.Satış;
+                    const rate = parseFloat(rateStr.toString().replace(/\./g, '').replace(',', '.'));
+                    if (rate > 0) {
+                        document.getElementById('assetDetailCurrentPrice').value = rate;
+                    }
+                } else {
+                    showAppAlert('Kur bilgisi alınamadı, elle girebilirsiniz.');
+                }
+            } catch (e) {
+                showAppAlert('Kur alınamadı, elle girebilirsiniz.');
+            } finally {
+                if (btn) btn.innerHTML = origText;
+            }
+        }
+
         function closeEditModal() { 
             const modal = document.getElementById('editItemModal');
             modal.classList.remove('open');
             setTimeout(() => modal.classList.add('hidden'), 300);
-            document.getElementById('overlay').classList.remove('active'); 
-            popPanelHistory();
+            syncOverlayForSidePanels();
+            if (document.querySelectorAll('.side-panel.open').length === 0) popPanelHistory();
         }
 
         function deleteHealthItem(type, idx) { 
@@ -3627,8 +4442,30 @@
             const modal = document.getElementById('analysisCategoryModal');
             modal.classList.remove('open');
             setTimeout(() => modal.classList.add('hidden'), 300);
-            document.getElementById('overlay').classList.remove('active'); 
-            popPanelHistory();
+            syncOverlayForSidePanels();
+            if (document.querySelectorAll('.side-panel.open').length === 0) popPanelHistory();
+        }
+
+        function syncTrendFullscreenButtons() {
+            const fsTL = document.getElementById('btnFsChartTL');
+            const fsUSD = document.getElementById('btnFsChartUSD');
+            if (fsTL && fsUSD) {
+                if (trendMode === 'TL') {
+                    fsTL.className = 'text-[11px] font-black px-3 py-1.5 rounded-lg bg-blue-600 text-white shadow-sm transition-all';
+                    fsUSD.className = 'text-[11px] font-black px-3 py-1.5 rounded-lg text-gray-500 hover:text-emerald-600 transition-all';
+                } else {
+                    fsTL.className = 'text-[11px] font-black px-3 py-1.5 rounded-lg text-gray-500 hover:text-blue-600 transition-all';
+                    fsUSD.className = 'text-[11px] font-black px-3 py-1.5 rounded-lg bg-emerald-600 text-white shadow-sm transition-all';
+                }
+            }
+            const rMap = { '6': 'btnFsRange6', '12': 'btnFsRange12', 'all': 'btnFsRangeAll' };
+            Object.entries(rMap).forEach(([k, id]) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.className = k === trendRange
+                    ? 'text-[11px] font-bold px-3 py-1.5 rounded-lg bg-white shadow-sm text-gray-800 transition-all'
+                    : 'text-[11px] font-bold px-3 py-1.5 rounded-lg text-gray-500 hover:bg-white transition-all';
+            });
         }
 
         function switchChartMode(mode) {
@@ -3643,7 +4480,11 @@
                 btnTL.className = "text-[9px] font-bold px-2 py-1 rounded bg-gray-100 text-gray-500 hover:bg-blue-100 hover:text-blue-600";
                 btnUSD.className = "text-[9px] font-bold px-2 py-1 rounded bg-green-100 text-green-600";
             }
+            syncTrendFullscreenButtons();
             renderTrendChart();
+            if (!document.getElementById('trendFullscreenModal').classList.contains('hidden')) {
+                renderTrendFullscreenChart();
+            }
         }
 
         function switchChartRange(range) {
@@ -3651,9 +4492,122 @@
             document.getElementById('btnRange6').className = "text-[9px] font-bold px-2 py-1 rounded hover:bg-white hover:shadow-sm text-gray-500 transition-all " + (range === '6' ? 'bg-white shadow-sm text-gray-800 border border-gray-100' : '');
             document.getElementById('btnRange12').className = "text-[9px] font-bold px-2 py-1 rounded hover:bg-white hover:shadow-sm text-gray-500 transition-all " + (range === '12' ? 'bg-white shadow-sm text-gray-800 border border-gray-100' : '');
             document.getElementById('btnRangeAll').className = "text-[9px] font-bold px-2 py-1 rounded hover:bg-white hover:shadow-sm text-gray-500 transition-all " + (range === 'all' ? 'bg-white shadow-sm text-gray-800 border border-gray-100' : '');
-            
+            syncTrendFullscreenButtons();
             renderTrendChart();
+            if (!document.getElementById('trendFullscreenModal').classList.contains('hidden')) {
+                renderTrendFullscreenChart();
+            }
         }
+
+        function openTrendFullscreenModal() {
+            const modal = document.getElementById('trendFullscreenModal');
+            if (!modal) return;
+            syncTrendFullscreenButtons();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => renderTrendFullscreenChart(), 30);
+        }
+
+        function closeTrendFullscreenModal() {
+            const modal = document.getElementById('trendFullscreenModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (trendFullscreenChartInstance) {
+                trendFullscreenChartInstance.destroy();
+                trendFullscreenChartInstance = null;
+            }
+        }
+
+        function renderTrendFullscreenChart() {
+            const canvas = document.getElementById('historyTrendChartFullscreen');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (trendFullscreenChartInstance) trendFullscreenChartInstance.destroy();
+
+            let sortedHistory = [...(state.monthlyHistory || [])].sort((a, b) => a.date.localeCompare(b.date));
+            if (trendRange === '6') sortedHistory = sortedHistory.slice(-6);
+            else if (trendRange === '12') sortedHistory = sortedHistory.slice(-12);
+
+            const subEl = document.getElementById('trendFullscreenSubtitle');
+            if (subEl) {
+                const rangeText = trendRange === '6' ? 'Son 6 Ay' : (trendRange === '12' ? 'Son 1 Yıl' : 'Tüm Dönemler');
+                subEl.innerText = `${rangeText} • ${trendMode === 'USD' ? 'USD ($) Bazlı' : 'TL (₺) Bazlı'} • ${sortedHistory.length} dönem`;
+            }
+
+            const labels = sortedHistory.map(h => formatPeriodMonth(h.date));
+            const data = sortedHistory.map(h => {
+                let val = (h.assets || 0) - (h.debts || 0);
+                if (trendMode === 'USD' && h.usdRate && h.usdRate > 0) val = val / h.usdRate;
+                return val;
+            });
+            const bgColors = data.map(v => v >= 0 ? '#22c55e' : '#ef4444');
+            const sym = trendMode === 'USD' ? '$' : '₺';
+
+            trendFullscreenChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: trendMode === 'TL' ? 'Net Varlık (TL)' : 'Net Varlık ($)',
+                        data: data,
+                        backgroundColor: bgColors,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                font: { size: 12, weight: 'bold' },
+                                callback: v => sym + Number(v).toLocaleString('tr-TR')
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: { size: 11, weight: 'bold' },
+                                maxRotation: 40,
+                                minRotation: 0
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            padding: 12,
+                            callbacks: {
+                                label: context => {
+                                    const h = sortedHistory[context.dataIndex];
+                                    const netStr = `${sym}${Math.round(context.parsed.y || 0).toLocaleString('tr-TR')}`;
+                                    const lines = [`Net Durum: ${netStr}`];
+                                    if (h) {
+                                        const rate = h.usdRate > 0 ? h.usdRate : 0;
+                                        const aVal = (trendMode === 'USD' && rate) ? (h.assets || 0) / rate : (h.assets || 0);
+                                        const dVal = (trendMode === 'USD' && rate) ? (h.debts || 0) / rate : (h.debts || 0);
+                                        lines.push(`Varlık: ${sym}${Math.round(aVal).toLocaleString('tr-TR')}`);
+                                        lines.push(`Borç: ${sym}${Math.round(dVal).toLocaleString('tr-TR')}`);
+                                        if (rate) lines.push(`Dönem Dolar Kuru: ₺${rate}`);
+                                    }
+                                    return lines;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                const fsModal = document.getElementById('trendFullscreenModal');
+                if (fsModal && !fsModal.classList.contains('hidden')) {
+                    closeTrendFullscreenModal();
+                }
+            }
+        });
 
         function renderTrendChart() {
             const ctx = document.getElementById('historyTrendChart').getContext('2d');
@@ -3747,6 +4701,7 @@
             
             renderHistoryTable();
             renderTrendChart();
+            renderMultiPeriodExpenseAnalysis();
         }
 
         function renderHistoryTable() {
@@ -3762,12 +4717,64 @@
                     <td class="py-2">${formatPeriodMonth(h.date)}</td>
                     <td class="py-2 text-right text-green-600">₺${(h.assets||0).toLocaleString()}</td>
                     <td class="py-2 text-right text-red-600">₺${(h.debts||0).toLocaleString()}</td>
-                    <td class="py-2 text-right text-blue-600">${h.usdRate ? '$'+h.usdRate : '-'}</td>
+                    <td class="py-2 text-right text-blue-600">${h.usdRate ? '₺'+h.usdRate : '-'}</td>
                     <td class="py-2 text-center">
-                        <button onclick="deleteHistoryItem(${originalIndex})" class="text-red-400 hover:text-red-600"><i class="fas fa-trash"></i></button>
+                        <div class="flex items-center justify-center gap-2">
+                            <button onclick="openEditHistoryModal(${originalIndex})" title="Kaydı Düzenle" class="text-blue-500 hover:text-blue-700 p-1"><i class="fas fa-pen"></i></button>
+                            <button onclick="deleteHistoryItem(${originalIndex})" title="Kaydı Sil" class="text-red-400 hover:text-red-600 p-1"><i class="fas fa-trash"></i></button>
+                        </div>
                     </td>
                 </tr>
             `}).join('');
+        }
+
+        function openEditHistoryModal(index) {
+            const item = state.monthlyHistory[index];
+            if (!item) return;
+            document.getElementById('editHistIndex').value = index;
+            document.getElementById('editHistDate').value = item.date || '';
+            document.getElementById('editHistAssets').value = item.assets || 0;
+            document.getElementById('editHistDebts').value = item.debts || 0;
+            document.getElementById('editHistUSDRate').value = item.usdRate || '';
+
+            const modal = document.getElementById('editHistoryModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.add('open'), 10);
+            pushPanelHistory();
+        }
+
+        function closeEditHistoryModal() {
+            const modal = document.getElementById('editHistoryModal');
+            modal.classList.remove('open');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+            syncOverlayForSidePanels();
+            if (document.querySelectorAll('.side-panel.open').length === 0) popPanelHistory();
+        }
+
+        function saveEditedHistoryRecord() {
+            const idx = parseInt(document.getElementById('editHistIndex').value, 10);
+            const date = document.getElementById('editHistDate').value;
+            const assets = parseFloat(document.getElementById('editHistAssets').value);
+            const debts = parseFloat(document.getElementById('editHistDebts').value);
+            const rate = parseFloat(document.getElementById('editHistUSDRate').value);
+
+            if (!date) return showAppAlert("Lütfen geçerli bir dönem seçin.");
+            if (!state.monthlyHistory[idx]) return;
+
+            state.monthlyHistory[idx] = {
+                ...state.monthlyHistory[idx],
+                date,
+                assets: isNaN(assets) ? 0 : assets,
+                debts: isNaN(debts) ? 0 : debts,
+                usdRate: isNaN(rate) ? 0 : rate
+            };
+
+            saveToCloud();
+            renderHistoryTable();
+            renderTrendChart();
+            renderMultiPeriodExpenseAnalysis();
+            closeEditHistoryModal();
+            showAppAlert("Geçmiş kayıt güncellendi.");
         }
 
         function deleteHistoryItem(index) {
@@ -3776,7 +4783,614 @@
                 saveToCloud();
                 renderHistoryTable();
                 renderTrendChart();
+                renderMultiPeriodExpenseAnalysis();
             });
+        }
+
+        // --- ÇOKLU DÖNEM HARCAMA ANALİZİ YARDIMCILARI ---
+        function getCurrentPeriodKey() {
+            const today = new Date();
+            const salaryDay = state.salaryDay || 15;
+            const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            if (d.getDate() < salaryDay) {
+                d.setMonth(d.getMonth() - 1);
+            }
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function shiftPeriodKey(yyyyMm, deltaMonths) {
+            const [y, m] = yyyyMm.split('-').map(Number);
+            const d = new Date(y, m - 1 + deltaMonths, 1);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function getExpensePeriodKey(dateStr) {
+            if (!dateStr) return null;
+            const parts = String(dateStr).split('.');
+            if (parts.length !== 3) return null;
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10);
+            const year = parseInt(parts[2], 10);
+            if (!day || !month || !year) return null;
+            const salaryDay = state.salaryDay || 15;
+            const d = new Date(year, month - 1, day);
+            if (day < salaryDay) {
+                d.setMonth(d.getMonth() - 1);
+            }
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function getUsdRateForPeriod(periodKey) {
+            const validRates = (state.monthlyHistory || [])
+                .filter(h => h.date && parseFloat(h.usdRate) > 0)
+                .map(h => ({ date: h.date, rate: parseFloat(h.usdRate) }))
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            if (validRates.length === 0) return { rate: null, isFallback: false };
+
+            const exact = validRates.find(r => r.date === periodKey);
+            if (exact) return { rate: exact.rate, isFallback: false };
+
+            // Önceki en yakın dönem kurunu bul
+            let prev = null;
+            for (const r of validRates) {
+                if (r.date <= periodKey) prev = r;
+            }
+            if (prev) return { rate: prev.rate, isFallback: true, fallbackPeriod: prev.date };
+
+            // Yoksa en erken mevcut kuru kullan
+            return { rate: validRates[0].rate, isFallback: true, fallbackPeriod: validRates[0].date };
+        }
+
+        function formatCurrencyVal(amount, currency, showDecimals = false) {
+            const symbol = currency === 'USD' ? '$' : '₺';
+            const val = Number(amount) || 0;
+            if (currency === 'USD' || showDecimals) {
+                return symbol + val.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: currency === 'USD' ? 1 : 0 });
+            }
+            return symbol + Math.round(val).toLocaleString('tr-TR');
+        }
+
+        function switchMultiExpRange(range) {
+            multiExpRange = range;
+            const map = {
+                '3': 'btnMultiRange3', '6': 'btnMultiRange6', '9': 'btnMultiRange9',
+                '12': 'btnMultiRange12', '15': 'btnMultiRange15', '18': 'btnMultiRange18',
+                '21': 'btnMultiRange21', '24': 'btnMultiRange24', 'all': 'btnMultiRangeAll'
+            };
+            Object.entries(map).forEach(([k, id]) => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.className = k === range
+                    ? 'text-[10px] font-bold px-2 py-1 rounded-lg bg-white shadow-sm text-indigo-600 transition-all'
+                    : 'text-[10px] font-bold px-2 py-1 rounded-lg text-gray-500 hover:bg-white transition-all';
+            });
+            renderMultiPeriodExpenseAnalysis();
+        }
+
+        function switchMultiExpCurrency(curr) {
+            multiExpCurrency = curr;
+            const btnTL = document.getElementById('btnMultiCurrTL');
+            const btnUSD = document.getElementById('btnMultiCurrUSD');
+            if (btnTL && btnUSD) {
+                if (curr === 'TL') {
+                    btnTL.className = 'text-[10px] font-black px-2.5 py-1 rounded-lg bg-blue-600 text-white shadow-sm transition-all';
+                    btnUSD.className = 'text-[10px] font-black px-2.5 py-1 rounded-lg text-gray-500 hover:text-emerald-600 transition-all';
+                } else {
+                    btnTL.className = 'text-[10px] font-black px-2.5 py-1 rounded-lg text-gray-500 hover:text-blue-600 transition-all';
+                    btnUSD.className = 'text-[10px] font-black px-2.5 py-1 rounded-lg bg-emerald-600 text-white shadow-sm transition-all';
+                }
+            }
+            renderMultiPeriodExpenseAnalysis();
+        }
+
+        function switchMultiExpView(view) {
+            multiExpView = view;
+            const btnCat = document.getElementById('btnMultiViewCat');
+            const btnMonth = document.getElementById('btnMultiViewMonthly');
+            if (btnCat && btnMonth) {
+                btnCat.className = view === 'category'
+                    ? 'text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-50 text-indigo-600 transition-all'
+                    : 'text-[10px] font-bold px-2 py-1 rounded-lg text-gray-400 hover:text-gray-700 transition-all';
+                btnMonth.className = view === 'monthly'
+                    ? 'text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-50 text-indigo-600 transition-all'
+                    : 'text-[10px] font-bold px-2 py-1 rounded-lg text-gray-400 hover:text-gray-700 transition-all';
+            }
+            renderMultiPeriodExpenseAnalysis();
+        }
+
+        function toggleMultiExpIncludeCurrent(checked) {
+            multiExpIncludeCurrent = !!checked;
+            renderMultiPeriodExpenseAnalysis();
+        }
+
+        function renderMultiPeriodExpenseAnalysis() {
+            const canvas = document.getElementById('multiPeriodExpenseChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (multiPeriodExpenseChartInstance) multiPeriodExpenseChartInstance.destroy();
+
+            const currentPeriod = getCurrentPeriodKey();
+            const currentLabelEl = document.getElementById('multiExpCurrentLabel');
+            if (currentLabelEl) currentLabelEl.innerText = `(${formatPeriodMonth(currentPeriod)})`;
+
+            const chkEl = document.getElementById('multiExpIncludeCurrent');
+            if (chkEl) chkEl.checked = multiExpIncludeCurrent;
+
+            const endPeriod = multiExpIncludeCurrent ? currentPeriod : shiftPeriodKey(currentPeriod, -1);
+
+            // Tüm harcamalara dönem anahtarı ekle
+            const allTagged = (state.expenses || []).map(e => ({
+                ...e,
+                periodKey: getExpensePeriodKey(e.date),
+                normCategory: (!e.category || e.category === 'Diğer') ? 'Diğer / Özel' : e.category
+            })).filter(e => e.periodKey);
+
+            // Dönem aralığını belirle
+            let periodKeys = [];
+            if (multiExpRange === 'all') {
+                const candidatePeriods = allTagged
+                    .map(e => e.periodKey)
+                    .filter(pk => multiExpIncludeCurrent ? pk <= currentPeriod : pk < currentPeriod)
+                    .sort();
+                if (candidatePeriods.length > 0) {
+                    let cursor = candidatePeriods[0];
+                    const lastP = candidatePeriods[candidatePeriods.length - 1] > endPeriod ? candidatePeriods[candidatePeriods.length - 1] : endPeriod;
+                    let guard = 0;
+                    while (cursor <= lastP && guard < 120) {
+                        periodKeys.push(cursor);
+                        cursor = shiftPeriodKey(cursor, 1);
+                        guard++;
+                    }
+                } else {
+                    periodKeys = [endPeriod];
+                }
+            } else {
+                const n = parseInt(multiExpRange, 10) || 12;
+                for (let i = n - 1; i >= 0; i--) {
+                    periodKeys.push(shiftPeriodKey(endPeriod, -i));
+                }
+            }
+
+            const periodSet = new Set(periodKeys);
+            const windowExpenses = allTagged.filter(e => periodSet.has(e.periodKey));
+
+            // Kategori filtresi seçeneklerini koruyarak güncelle
+            const catSelect = document.getElementById('multiExpCatFilter');
+            const prevSelectedCat = catSelect ? catSelect.value : '__ALL__';
+            const uniqueCats = Array.from(new Set(windowExpenses.map(e => e.normCategory))).sort((a, b) => a.localeCompare(b, 'tr'));
+            if (catSelect) {
+                catSelect.innerHTML = '<option value="__ALL__">Tüm Kategoriler</option>' +
+                    uniqueCats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+                catSelect.value = (prevSelectedCat !== '__ALL__' && uniqueCats.includes(prevSelectedCat)) ? prevSelectedCat : '__ALL__';
+            }
+            const selectedCat = catSelect ? catSelect.value : '__ALL__';
+
+            // Ortalama paydası: kullanıcının geçmişi seçili pencereden kısaysa ilk harcama döneminden itibaren hesapla ve kullanıcıyı bilgilendir
+            const allEarliestPeriod = allTagged.length > 0
+                ? allTagged.map(e => e.periodKey).sort()[0]
+                : periodKeys[0];
+            const effectivePeriodKeys = periodKeys.filter(pk => pk >= allEarliestPeriod);
+            const hasAnyDataInWindow = windowExpenses.length > 0;
+            const requestedMonths = multiExpRange === 'all' ? periodKeys.length : (parseInt(multiExpRange, 10) || 12);
+            const divisorMonths = Math.max(1, effectivePeriodKeys.length > 0 ? effectivePeriodKeys.length : periodKeys.length);
+            const displayPeriodKeys = (hasAnyDataInWindow && effectivePeriodKeys.length > 0) ? effectivePeriodKeys : periodKeys;
+
+            const partialNoticeEl = document.getElementById('multiExpPartialNotice');
+            if (partialNoticeEl) {
+                if (multiExpRange !== 'all' && hasAnyDataInWindow && divisorMonths < requestedMonths) {
+                    partialNoticeEl.className = 'text-[10px] font-bold px-3 py-2 rounded-xl border bg-indigo-50 border-indigo-200 text-indigo-700';
+                    partialNoticeEl.innerHTML = `<i class="fas fa-info-circle mr-1"></i> <b>${requestedMonths} ay</b> seçildi ancak sistemde <b>${divisorMonths} dönemlik</b> harcama veriniz bulunduğu için toplam ve aylık ortalama mevcut <b>${divisorMonths} dönem</b> üzerinden hesaplandı.`;
+                } else {
+                    partialNoticeEl.className = 'hidden';
+                }
+            }
+
+            // USD kuru kontrolü
+            let missingUsdRate = false;
+            let usedFallbackRate = false;
+            const periodRateCache = {};
+            periodKeys.forEach(pk => {
+                const info = getUsdRateForPeriod(pk);
+                periodRateCache[pk] = info;
+                if (multiExpCurrency === 'USD') {
+                    if (!info.rate) missingUsdRate = true;
+                    else if (info.isFallback) usedFallbackRate = true;
+                }
+            });
+
+            const noticeEl = document.getElementById('multiExpUsdNotice');
+            if (noticeEl) {
+                if (multiExpCurrency === 'USD' && missingUsdRate) {
+                    noticeEl.className = 'text-[10px] font-bold px-3 py-2 rounded-xl border bg-amber-50 border-amber-200 text-amber-700';
+                    noticeEl.innerHTML = '<i class="fas fa-exclamation-triangle mr-1"></i> USD dönüşümü için aşağıdan en az bir dönem için <b>Dolar Kuru</b> girmeniz gerekiyor.';
+                } else if (multiExpCurrency === 'USD' && usedFallbackRate) {
+                    noticeEl.className = 'text-[10px] font-bold px-3 py-2 rounded-xl border bg-blue-50 border-blue-200 text-blue-700';
+                    noticeEl.innerHTML = '<i class="fas fa-info-circle mr-1"></i> Dolar kuru girilmemiş dönemler için en yakın kayıtlı dönem kuru kullanıldı.';
+                } else if (windowExpenses.length === 0 && !multiExpIncludeCurrent) {
+                    noticeEl.className = 'text-[10px] font-bold px-3 py-2 rounded-xl border bg-slate-50 border-slate-200 text-slate-600';
+                    noticeEl.innerHTML = '<i class="fas fa-info-circle mr-1"></i> Seçili tamamlanmış dönemlerde harcama bulunamadı. Mevcut ayın harcamalarını görmek için <b>"Mevcut ayı dahil et"</b> seçeneğini işaretleyin.';
+                } else {
+                    noticeEl.className = 'hidden';
+                }
+            }
+
+            const convertAmt = (amountTL, pk) => {
+                if (multiExpCurrency !== 'USD') return amountTL;
+                const info = periodRateCache[pk];
+                if (!info || !info.rate) return 0;
+                return amountTL / info.rate;
+            };
+
+            const scopedExpenses = selectedCat === '__ALL__'
+                ? windowExpenses
+                : windowExpenses.filter(e => e.normCategory === selectedCat);
+
+            window.lastMultiPeriodExpenses = windowExpenses;
+            window.lastMultiPeriodCurrency = multiExpCurrency;
+            window.lastMultiPeriodRateCache = periodRateCache;
+
+            // Kategori istatistikleri
+            const catMap = {};
+            windowExpenses.forEach(e => {
+                const c = e.normCategory;
+                const val = convertAmt(e.amount || 0, e.periodKey);
+                if (!catMap[c]) catMap[c] = { category: c, total: 0, count: 0 };
+                catMap[c].total += val;
+                catMap[c].count += 1;
+            });
+
+            const grandTotalAllCats = Object.values(catMap).reduce((s, item) => s + item.total, 0);
+            const catList = Object.values(catMap)
+                .sort((a, b) => b.total - a.total)
+                .map(item => ({
+                    ...item,
+                    avg: item.total / divisorMonths,
+                    share: grandTotalAllCats > 0 ? (item.total / grandTotalAllCats) * 100 : 0
+                }));
+
+            // Aylık toplamlar (seçili kategori veya tüm kategoriler)
+            const monthlyMap = {};
+            periodKeys.forEach(pk => { monthlyMap[pk] = 0; });
+            scopedExpenses.forEach(e => {
+                monthlyMap[e.periodKey] = (monthlyMap[e.periodKey] || 0) + convertAmt(e.amount || 0, e.periodKey);
+            });
+
+            const scopedTotal = scopedExpenses.reduce((s, e) => s + convertAmt(e.amount || 0, e.periodKey), 0);
+            const scopedAvg = scopedTotal / divisorMonths;
+
+            // Alt başlık ve KPI'lar
+            const startLabel = formatPeriodMonth(displayPeriodKeys[0]);
+            const endLabel = formatPeriodMonth(displayPeriodKeys[displayPeriodKeys.length - 1]);
+            const incText = multiExpIncludeCurrent ? 'Mevcut ay dahil' : 'Mevcut ay hariç';
+            const subtitleEl = document.getElementById('multiExpSubtitle');
+            if (subtitleEl) {
+                subtitleEl.innerText = `${startLabel} → ${endLabel} (${divisorMonths} dönem • ${incText})`;
+            }
+
+            document.getElementById('multiExpTotalVal').innerText = formatCurrencyVal(scopedTotal, multiExpCurrency);
+            document.getElementById('multiExpAvgVal').innerText = formatCurrencyVal(scopedAvg, multiExpCurrency) + '/ay';
+            if (selectedCat === '__ALL__') {
+                document.getElementById('multiExpThirdLabel').innerText = 'En Çok Harcanan';
+                document.getElementById('multiExpThirdVal').innerText = catList.length > 0
+                    ? `${catList[0].category} (${formatCurrencyVal(catList[0].total, multiExpCurrency)})`
+                    : '-';
+            } else {
+                document.getElementById('multiExpThirdLabel').innerText = 'İşlem Sayısı';
+                document.getElementById('multiExpThirdVal').innerText = `${scopedExpenses.length} işlem`;
+            }
+
+            // Grafik çizimi
+            const isMonthlyChart = multiExpView === 'monthly' || selectedCat !== '__ALL__';
+            let chartLabels = [];
+            let chartValues = [];
+            let chartBg = multiExpCurrency === 'USD' ? '#10b981' : '#6366f1';
+
+            if (isMonthlyChart) {
+                chartLabels = displayPeriodKeys.map(pk => {
+                    const [y, m] = pk.split('-').map(Number);
+                    return new Date(y, m - 1, 1).toLocaleDateString('tr-TR', { month: 'short', year: '2-digit' });
+                });
+                chartValues = displayPeriodKeys.map(pk => Number((monthlyMap[pk] || 0).toFixed(2)));
+            } else {
+                const topCats = catList.slice(0, 8);
+                chartLabels = topCats.map(c => c.category);
+                chartValues = topCats.map(c => Number(c.total.toFixed(2)));
+                if (catList.length > 8) {
+                    const otherSum = catList.slice(8).reduce((s, c) => s + c.total, 0);
+                    if (otherSum > 0) {
+                        chartLabels.push('Diğerleri');
+                        chartValues.push(Number(otherSum.toFixed(2)));
+                    }
+                }
+            }
+
+            const currSymbol = multiExpCurrency === 'USD' ? '$' : '₺';
+            multiPeriodExpenseChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: selectedCat === '__ALL__'
+                            ? (isMonthlyChart ? `Aylık Harcama (${currSymbol})` : `Kategori Toplamı (${currSymbol})`)
+                            : `${selectedCat} (${currSymbol})`,
+                        data: chartValues,
+                        backgroundColor: chartBg,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: v => currSymbol + Number(v).toLocaleString('tr-TR')
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                autoSkip: false,
+                                maxRotation: 40,
+                                minRotation: 25,
+                                font: { size: 9 }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: context => {
+                                    const val = context.parsed.y || 0;
+                                    const base = `${currSymbol}${val.toLocaleString('tr-TR', { maximumFractionDigits: multiExpCurrency === 'USD' ? 1 : 0 })}`;
+                                    if (!isMonthlyChart) {
+                                        const avgStr = formatCurrencyVal(val / divisorMonths, multiExpCurrency);
+                                        return `${base} (Aylık Ort: ${avgStr})`;
+                                    }
+                                    return base;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (e, elements) => {
+                        if (!isMonthlyChart && elements.length > 0) {
+                            const clickedCat = chartLabels[elements[0].index];
+                            if (clickedCat && clickedCat !== 'Diğerleri') {
+                                openMultiPeriodCategoryDetail(clickedCat, divisorMonths);
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Kategori özet tablosu
+            const tbody = document.getElementById('multiExpCategoryTableBody');
+            if (tbody) {
+                if (catList.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="py-5 text-center text-gray-400 text-xs">Bu aralıkta harcama kaydı yok.</td></tr>';
+                } else {
+                    tbody.innerHTML = catList.map(c => {
+                        const isSelected = selectedCat === c.category;
+                        const safeCat = c.category.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+                        return `
+                        <tr onclick="openMultiPeriodCategoryDetail('${safeCat}', ${divisorMonths})" class="cursor-pointer transition-colors ${isSelected ? 'bg-indigo-50/80' : 'hover:bg-slate-50'}">
+                            <td class="py-2.5 px-3">
+                                <div class="font-bold text-gray-800">${c.category}</div>
+                                <div class="text-[9px] text-gray-400 font-semibold">${c.count} işlem</div>
+                            </td>
+                            <td class="py-2.5 px-3 text-right font-black text-gray-800">${formatCurrencyVal(c.total, multiExpCurrency)}</td>
+                            <td class="py-2.5 px-3 text-right font-black text-emerald-600">${formatCurrencyVal(c.avg, multiExpCurrency)}</td>
+                            <td class="py-2.5 px-3 text-right text-gray-500">%${c.share.toFixed(1)}</td>
+                        </tr>`;
+                    }).join('');
+                }
+            }
+        }
+
+        function openMultiPeriodCategoryDetail(categoryName, divisorMonths) {
+            const list = (window.lastMultiPeriodExpenses || [])
+                .filter(e => e.normCategory === categoryName)
+                .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+            const curr = window.lastMultiPeriodCurrency || 'TL';
+            const rateCache = window.lastMultiPeriodRateCache || {};
+            const convert = (amt, pk) => {
+                if (curr !== 'USD') return amt;
+                const r = rateCache[pk]?.rate;
+                return r ? amt / r : 0;
+            };
+
+            const total = list.reduce((s, e) => s + convert(e.amount || 0, e.periodKey), 0);
+            const avg = total / Math.max(1, divisorMonths || 1);
+
+            document.getElementById('analysisCatTitle').innerText = categoryName;
+            document.getElementById('analysisCatPeriod').innerText = `${document.getElementById('multiExpSubtitle').innerText} • Aylık Ort: ${formatCurrencyVal(avg, curr)}`;
+            document.getElementById('analysisCatTotal').innerText = formatCurrencyVal(total, curr);
+
+            const listEl = document.getElementById('analysisCatList');
+            if (list.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">Bu kategoride harcama yok.</p>';
+            } else {
+                listEl.innerHTML = list.map(e => {
+                    const dispAmt = formatCurrencyVal(convert(e.amount || 0, e.periodKey), curr);
+                    const subAmt = curr === 'USD' ? `<p class="text-[9px] text-gray-400 text-right">₺${Math.round(e.amount || 0).toLocaleString('tr-TR')}</p>` : '';
+                    return `
+                    <div class="flex justify-between items-center p-3 bg-gray-50 border border-gray-100 rounded-xl">
+                        <div>
+                            <p class="font-bold text-gray-800 text-xs">${e.desc || '-'}</p>
+                            <p class="text-[9px] text-gray-400">${e.date} • ${e.addedBy || ''}</p>
+                        </div>
+                        <div>
+                            <span class="font-black text-red-500 text-sm">-${dispAmt}</span>
+                            ${subAmt}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            const modal = document.getElementById('analysisCategoryModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.add('open'), 10);
+            pushPanelHistory();
+        }
+
+        // --- EXCEL VERİ İNDİRME (BASİT & DETAYLI) ---
+        function openExcelExportModal() {
+            const modal = document.getElementById('excelExportModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeExcelExportModal() {
+            const modal = document.getElementById('excelExportModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function exportDataToExcel(mode) {
+            closeExcelExportModal();
+            const historySorted = [...(state.monthlyHistory || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+            if (mode === 'simple' && historySorted.length === 0) {
+                return showAppAlert("İndirilecek geçmiş borç/varlık kaydı bulunamadı.");
+            }
+            if (mode === 'detailed' && historySorted.length === 0 && (!state.expenses || state.expenses.length === 0)) {
+                return showAppAlert("İndirilecek veri bulunamadı.");
+            }
+
+            // Sayfa 1: Geçmiş Kayıtlar (Borç / Varlık / Net / USD)
+            const simpleRows = historySorted.map(h => {
+                const assets = Number(h.assets) || 0;
+                const debts = Number(h.debts) || 0;
+                const net = assets - debts;
+                const rate = Number(h.usdRate) || 0;
+                return {
+                    'Dönem': h.date || '',
+                    'Dönem Adı': formatPeriodMonth(h.date),
+                    'Varlık (TL)': assets,
+                    'Borç (TL)': debts,
+                    'Net Durum (TL)': net,
+                    'Dolar Kuru (TL)': rate > 0 ? rate : '',
+                    'Varlık (USD)': rate > 0 ? Number((assets / rate).toFixed(2)) : '',
+                    'Borç (USD)': rate > 0 ? Number((debts / rate).toFixed(2)) : '',
+                    'Net Durum (USD)': rate > 0 ? Number((net / rate).toFixed(2)) : ''
+                };
+            });
+
+            const todayStamp = new Date().toISOString().slice(0, 10);
+
+            if (typeof XLSX === 'undefined') {
+                // Çevrimdışı fallback: CSV indir
+                let csv = "\uFEFFDonem;Donem Adi;Varlik (TL);Borc (TL);Net Durum (TL);Dolar Kuru (TL);Varlik (USD);Borc (USD);Net Durum (USD)\n";
+                simpleRows.forEach(r => {
+                    csv += `${r['Dönem']};${r['Dönem Adı']};${r['Varlık (TL)']};${r['Borç (TL)']};${r['Net Durum (TL)']};${r['Dolar Kuru (TL)']};${r['Varlık (USD)']};${r['Borç (USD)']};${r['Net Durum (USD)']}\n`;
+                });
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `BirikimKocum_${mode === 'simple' ? 'Basit' : 'Detayli'}_${todayStamp}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const wsSimple = XLSX.utils.json_to_sheet(simpleRows.length ? simpleRows : [{ 'Bilgi': 'Geçmiş kayıt yok' }]);
+            wsSimple['!cols'] = [
+                { wch: 11 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 15 },
+                { wch: 15 }, { wch: 14 }, { wch: 14 }, { wch: 15 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsSimple, 'Gecmis_Kayitlar');
+
+            if (mode === 'detailed') {
+                const expensesAll = [...(state.expenses || [])].map(e => {
+                    const pk = getExpensePeriodKey(e.date) || '';
+                    const rateInfo = pk ? getUsdRateForPeriod(pk) : { rate: null };
+                    const amt = Number(e.amount) || 0;
+                    const rate = rateInfo.rate || 0;
+                    const cat = (!e.category || e.category === 'Diğer') ? 'Diğer / Özel' : e.category;
+                    return {
+                        pk,
+                        periodName: pk ? formatPeriodMonth(pk) : '-',
+                        date: e.date || '',
+                        category: cat,
+                        desc: e.desc || '',
+                        amountTL: amt,
+                        usdRate: rate > 0 ? rate : '',
+                        amountUSD: rate > 0 ? Number((amt / rate).toFixed(2)) : '',
+                        addedBy: e.addedBy || '',
+                        ts: e.ts || 0
+                    };
+                });
+
+                // Sayfa 2: Aylık Kategori Özeti
+                const summaryMap = {};
+                expensesAll.forEach(e => {
+                    const key = `${e.pk}__${e.category}`;
+                    if (!summaryMap[key]) {
+                        summaryMap[key] = {
+                            'Dönem': e.pk,
+                            'Dönem Adı': e.periodName,
+                            'Kategori': e.category,
+                            'Toplam Harcama (TL)': 0,
+                            'Dolar Kuru (TL)': e.usdRate,
+                            'Toplam Harcama (USD)': 0,
+                            'İşlem Adedi': 0,
+                            _hasRate: e.usdRate !== ''
+                        };
+                    }
+                    summaryMap[key]['Toplam Harcama (TL)'] += e.amountTL;
+                    if (e.amountUSD !== '') summaryMap[key]['Toplam Harcama (USD)'] += e.amountUSD;
+                    summaryMap[key]['İşlem Adedi'] += 1;
+                });
+
+                const summaryRows = Object.values(summaryMap)
+                    .sort((a, b) => b['Dönem'].localeCompare(a['Dönem']) || b['Toplam Harcama (TL)'] - a['Toplam Harcama (TL)'])
+                    .map(r => ({
+                        'Dönem': r['Dönem'],
+                        'Dönem Adı': r['Dönem Adı'],
+                        'Kategori': r['Kategori'],
+                        'Toplam Harcama (TL)': Number(r['Toplam Harcama (TL)'].toFixed(2)),
+                        'Dolar Kuru (TL)': r['Dolar Kuru (TL)'],
+                        'Toplam Harcama (USD)': r._hasRate ? Number(r['Toplam Harcama (USD)'].toFixed(2)) : '',
+                        'İşlem Adedi': r['İşlem Adedi']
+                    }));
+
+                const wsSummary = XLSX.utils.json_to_sheet(summaryRows.length ? summaryRows : [{ 'Bilgi': 'Harcama kaydı yok' }]);
+                wsSummary['!cols'] = [
+                    { wch: 11 }, { wch: 24 }, { wch: 22 }, { wch: 18 }, { wch: 15 }, { wch: 19 }, { wch: 12 }
+                ];
+                XLSX.utils.book_append_sheet(wb, wsSummary, 'Aylik_Kategori_Ozeti');
+
+                // Sayfa 3: Tüm Harcamalar (Nereye Harcandı)
+                const detailRows = expensesAll
+                    .sort((a, b) => b.ts - a.ts)
+                    .map(e => ({
+                        'Dönem': e.pk,
+                        'Dönem Adı': e.periodName,
+                        'Tarih': e.date,
+                        'Kategori': e.category,
+                        'Açıklama / Harcama Yeri': e.desc,
+                        'Tutar (TL)': e.amountTL,
+                        'Dolar Kuru (TL)': e.usdRate,
+                        'Tutar (USD)': e.amountUSD,
+                        'Ekleyen': e.addedBy
+                    }));
+
+                const wsDetails = XLSX.utils.json_to_sheet(detailRows.length ? detailRows : [{ 'Bilgi': 'Harcama kaydı yok' }]);
+                wsDetails['!cols'] = [
+                    { wch: 11 }, { wch: 24 }, { wch: 12 }, { wch: 20 }, { wch: 32 },
+                    { wch: 14 }, { wch: 15 }, { wch: 14 }, { wch: 18 }
+                ];
+                XLSX.utils.book_append_sheet(wb, wsDetails, 'Tum_Harcamalar');
+            }
+
+            const fileName = mode === 'simple'
+                ? `BirikimKocum_Basit_Veri_${todayStamp}.xlsx`
+                : `BirikimKocum_Detayli_Veri_${todayStamp}.xlsx`;
+            XLSX.writeFile(wb, fileName);
         }
 
         function openLoanPlanModal(loanIndex) {
